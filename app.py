@@ -13,7 +13,12 @@ from agente_sgsst.contexto import capitulo_de, cargar_contexto, guardar_contexto
 from agente_sgsst.domain.clasificacion import RiesgoARL, clasificar_empresa, get_applicable_items
 from agente_sgsst.domain.ponderacion import cargar_estandares_capitulo_iii
 from agente_sgsst.rendering.diagnostico import generar_diagnostico_base
-from agente_sgsst.generador import cargar_catalogo, generar_documento_individual, ruta_documento
+from agente_sgsst.generador import (
+    DocumentoNoGeneradoError,
+    cargar_catalogo,
+    generar_documento_individual,
+    ruta_documento,
+)
 from agente_sgsst.generation.llm_client import LLMCallError
 from agente_sgsst.integrations.gdrive_sync import GoogleDriveSync
 
@@ -274,7 +279,7 @@ def main():
                     except LLMCallError as e:
                         # Hallazgo 5.22: el error de la IA se muestra; no hay documentos de relleno.
                         st.error(f"La generación se detuvo por un error de la IA. {e}")
-                    except ValueError as e:
+                    except (ValueError, DocumentoNoGeneradoError) as e:
                         st.error(str(e))
                     guardar_contexto(contexto)
 
@@ -293,7 +298,7 @@ def main():
                 with st.spinner(f"Generando {doc_id_sel}..."):
                     try:
                         success = generar_documento_individual(contexto, doc_id_sel)
-                    except (LLMCallError, ValueError) as e:
+                    except (LLMCallError, ValueError, DocumentoNoGeneradoError) as e:
                         st.error(f"No se generó el documento {doc_id_sel}. {e}")
                         st.stop()
                     guardar_contexto(contexto)

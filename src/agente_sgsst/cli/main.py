@@ -4,6 +4,7 @@ from agente_sgsst.generation.llm_client import LLMCallError
 from agente_sgsst.contexto import capitulo_de, cargar_contexto, guardar_contexto
 from agente_sgsst.rendering.diagnostico import generar_diagnostico_base
 from agente_sgsst.generador import (
+    DocumentoNoGeneradoError,
     cargar_catalogo,
     generar_documento_individual,
     generar_documentos_por_capitulo,
@@ -54,7 +55,7 @@ def menu_principal(contexto):
             try:
                 contexto = generar_diagnostico_base(contexto)
                 generar_documentos_por_capitulo(contexto)
-            except (ValueError, LLMCallError) as e:
+            except (ValueError, LLMCallError, DocumentoNoGeneradoError) as e:
                 print(f"No se pudo generar: {e}")
                 guardar_contexto(contexto)
                 continue
@@ -67,7 +68,7 @@ def menu_principal(contexto):
             if doc_id:
                 try:
                     exito = generar_documento_individual(contexto, doc_id)
-                except (ValueError, LLMCallError) as e:
+                except (ValueError, LLMCallError, DocumentoNoGeneradoError) as e:
                     print(f"No se pudo generar: {e}")
                     continue
                 if exito:

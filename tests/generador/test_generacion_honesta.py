@@ -97,3 +97,34 @@ def test_lote_sin_diagnostico_no_llama_a_la_ia(contexto, tmp_path):
         with pytest.raises(ValueError, match="Diagnóstico Inicial"):
             generador.generar_documentos_por_capitulo(contexto)
     ia.assert_not_called()
+
+
+def test_nombres_de_archivo_cortos_y_ascii():
+    """Rutas largas superaban el límite de 260 caracteres de Windows y el archivo no se guardaba."""
+    for clave, info in generador.cargar_catalogo().items():
+        nombre = generador.ruta_documento(info, "docx").name
+        assert len(nombre) <= 70, nombre
+        assert nombre.isascii(), nombre
+        assert " " not in nombre and "," not in nombre, nombre
+        assert nombre.startswith(info["codigo"] + "_"), nombre
+        assert not nombre.lower().endswith(("_al.docx", "_de.docx", "_y.docx", "_del.docx")), nombre
+
+
+def test_fallo_al_guardar_no_se_reporta_como_generado(contexto, tmp_path):
+    with (
+        mock.patch.object(generador.llm, "generar_texto", return_value="Contenido real."),
+        mock.patch.object(generador, "generar_docx_desde_markdown", return_value=False),
+    ):
+        with pytest.raises(generador.DocumentoNoGeneradoError, match="2.1.1"):
+            generador.generar_documento_individual(contexto, "2.1.1")
+    assert contexto["estado_sistema"]["documentos_generados"] == []
+
+
+def test_fallo_al_guardar_en_lote_se_informa(contexto, tmp_path):
+    _calificar(contexto)
+    with (
+        mock.patch.object(generador.llm, "generar_texto", return_value="Contenido real."),
+        mock.patch.object(generador, "generar_docx_desde_markdown", return_value=False),
+    ):
+        with pytest.raises(generador.DocumentoNoGeneradoError, match=r"Se generaron \d+ de \d+"):
+            generador.generar_documentos_por_capitulo(contexto)

@@ -59,7 +59,7 @@
 - [x] **3.6** Word del 2.3.1 con los resultados del motor de ponderación (CE-5, 5.23).
   - Aceptación: test que compara puntaje total, nivel y puntaje por estándar del `.docx` con `calcular_diagnostico`; el prompt no pide cifras a la IA.
 - [x] **3.7** Informes complementarios según la decisión S-8. Si se conservan: fuera de los 60 numerales y construidos con datos reales.
-- [ ] **3.8** Verificación manual: generar los sets completos Cap. I, II y III en modo `simulado` y revisar nombres, numerales y encabezados.
+- [x] **3.8** Verificación manual: generar los sets completos Cap. I, II y III en modo `simulado` y revisar nombres, numerales y encabezados.
 
 ## Fase 4 — Generación honesta (5.22, CE-8)
 
