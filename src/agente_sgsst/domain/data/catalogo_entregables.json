@@ -1,0 +1,504 @@
+{
+  "_fuente": "Tabla aprobada en tasks/catalogo_propuesto.md (2026-11-30), derivada del instrumento oficial 'docs/Diagnostico Resolucion 0312 de 2019.xls' (ítem y columna L). Hallazgo 5.18.",
+  "_reglas": "Un entregable por numeral (60). Tipo excel si la columna L dice Excel; word si dice Word o está vacía. La aplicabilidad por capítulo sale de domain/clasificacion.py; 2.3.1 y los complementarios aplican a todos.",
+  "entregables": [
+    {
+      "numeral": "1.1.1",
+      "nombre": "Acta de asignación del responsable del SG-SST",
+      "tipo": "word",
+      "codigo": "FT-SST-002",
+      "carpeta": "01_PLANEAR/1.1_Recursos",
+      "estructura": null
+    },
+    {
+      "numeral": "1.1.2",
+      "nombre": "Manual de funciones y responsabilidades en SST",
+      "tipo": "word",
+      "codigo": "FT-SST-003",
+      "carpeta": "01_PLANEAR/1.1_Recursos",
+      "estructura": null
+    },
+    {
+      "numeral": "1.1.3",
+      "nombre": "Presupuesto anual de recursos del SG-SST",
+      "tipo": "excel",
+      "codigo": "FT-SST-004",
+      "carpeta": "01_PLANEAR/1.1_Recursos",
+      "estructura": "presupuesto"
+    },
+    {
+      "numeral": "1.1.4",
+      "nombre": "Procedimiento de verificación de afiliación al Sistema de Seguridad Social Integral",
+      "tipo": "word",
+      "codigo": "FT-SST-005",
+      "carpeta": "01_PLANEAR/1.1_Recursos",
+      "estructura": null
+    },
+    {
+      "numeral": "1.1.5",
+      "nombre": "Identificación de trabajadores de alto riesgo y cotización de pensión especial",
+      "tipo": "word",
+      "codigo": "FT-SST-006",
+      "carpeta": "01_PLANEAR/1.1_Recursos",
+      "estructura": null
+    },
+    {
+      "numeral": "1.1.6",
+      "nombre": "Acta de conformación y funcionamiento del COPASST o Vigía",
+      "tipo": "word",
+      "codigo": "FT-SST-007",
+      "carpeta": "01_PLANEAR/1.1_Recursos",
+      "estructura": null
+    },
+    {
+      "numeral": "1.1.7",
+      "nombre": "Registro de capacitación de los integrantes del COPASST",
+      "tipo": "excel",
+      "codigo": "FT-SST-008",
+      "carpeta": "01_PLANEAR/1.1_Recursos",
+      "estructura": "registro"
+    },
+    {
+      "numeral": "1.1.8",
+      "nombre": "Acta de conformación y funcionamiento del Comité de Convivencia Laboral",
+      "tipo": "word",
+      "codigo": "FT-SST-009",
+      "carpeta": "01_PLANEAR/1.1_Recursos",
+      "estructura": null
+    },
+    {
+      "numeral": "1.2.1",
+      "nombre": "Programa de capacitación anual en SST",
+      "tipo": "excel",
+      "codigo": "FT-SST-010",
+      "carpeta": "01_PLANEAR/1.1_Recursos",
+      "estructura": "cronograma"
+    },
+    {
+      "numeral": "1.2.2",
+      "nombre": "Programa de inducción y reinducción en SST",
+      "tipo": "word",
+      "codigo": "FT-SST-011",
+      "carpeta": "01_PLANEAR/1.1_Recursos",
+      "estructura": null
+    },
+    {
+      "numeral": "1.2.3",
+      "nombre": "Procedimiento de verificación del curso virtual de 50 horas en SST",
+      "tipo": "word",
+      "codigo": "FT-SST-012",
+      "carpeta": "01_PLANEAR/1.1_Recursos",
+      "estructura": null
+    },
+    {
+      "numeral": "2.1.1",
+      "nombre": "Política de Seguridad y Salud en el Trabajo",
+      "tipo": "word",
+      "codigo": "FT-SST-013",
+      "carpeta": "01_PLANEAR/1.2_Gestion_Integral",
+      "estructura": null
+    },
+    {
+      "numeral": "2.2.1",
+      "nombre": "Objetivos y metas del SG-SST",
+      "tipo": "excel",
+      "codigo": "FT-SST-014",
+      "carpeta": "01_PLANEAR/1.2_Gestion_Integral",
+      "estructura": "medicion"
+    },
+    {
+      "numeral": "2.3.1",
+      "nombre": "Informe de evaluación inicial del SG-SST",
+      "tipo": "word",
+      "codigo": "FT-SST-001",
+      "carpeta": "01_PLANEAR/1.2_Gestion_Integral",
+      "estructura": null
+    },
+    {
+      "numeral": "2.4.1",
+      "nombre": "Plan anual de trabajo del SG-SST",
+      "tipo": "excel",
+      "codigo": "FT-SST-015",
+      "carpeta": "01_PLANEAR/1.2_Gestion_Integral",
+      "estructura": "cronograma"
+    },
+    {
+      "numeral": "2.5.1",
+      "nombre": "Procedimiento y tabla de retención documental del SG-SST",
+      "tipo": "excel",
+      "codigo": "FT-SST-016",
+      "carpeta": "01_PLANEAR/1.2_Gestion_Integral",
+      "estructura": "registro"
+    },
+    {
+      "numeral": "2.6.1",
+      "nombre": "Informe de rendición de cuentas en SST",
+      "tipo": "excel",
+      "codigo": "FT-SST-017",
+      "carpeta": "01_PLANEAR/1.2_Gestion_Integral",
+      "estructura": "informe"
+    },
+    {
+      "numeral": "2.7.1",
+      "nombre": "Matriz de requisitos legales",
+      "tipo": "excel",
+      "codigo": "FT-SST-018",
+      "carpeta": "01_PLANEAR/1.2_Gestion_Integral",
+      "estructura": "matriz"
+    },
+    {
+      "numeral": "2.8.1",
+      "nombre": "Procedimiento de comunicación, participación y consulta",
+      "tipo": "word",
+      "codigo": "FT-SST-019",
+      "carpeta": "01_PLANEAR/1.2_Gestion_Integral",
+      "estructura": null
+    },
+    {
+      "numeral": "2.9.1",
+      "nombre": "Procedimiento de adquisición de bienes y servicios con criterios de SST",
+      "tipo": "word",
+      "codigo": "FT-SST-020",
+      "carpeta": "01_PLANEAR/1.2_Gestion_Integral",
+      "estructura": null
+    },
+    {
+      "numeral": "2.10.1",
+      "nombre": "Procedimiento de evaluación y selección de proveedores y contratistas",
+      "tipo": "word",
+      "codigo": "FT-SST-021",
+      "carpeta": "01_PLANEAR/1.2_Gestion_Integral",
+      "estructura": null
+    },
+    {
+      "numeral": "2.11.1",
+      "nombre": "Procedimiento de gestión del cambio",
+      "tipo": "word",
+      "codigo": "FT-SST-022",
+      "carpeta": "01_PLANEAR/1.2_Gestion_Integral",
+      "estructura": null
+    },
+    {
+      "numeral": "3.1.1",
+      "nombre": "Perfil sociodemográfico y diagnóstico de condiciones de salud",
+      "tipo": "excel",
+      "codigo": "FT-SST-023",
+      "carpeta": "02_HACER/2.1_Gestion_Salud",
+      "estructura": "medicion"
+    },
+    {
+      "numeral": "3.1.2",
+      "nombre": "Programa de medicina del trabajo, promoción y prevención",
+      "tipo": "word",
+      "codigo": "FT-SST-024",
+      "carpeta": "02_HACER/2.1_Gestion_Salud",
+      "estructura": null
+    },
+    {
+      "numeral": "3.1.3",
+      "nombre": "Perfiles de cargo para evaluaciones médicas (profesiograma)",
+      "tipo": "word",
+      "codigo": "FT-SST-025",
+      "carpeta": "02_HACER/2.1_Gestion_Salud",
+      "estructura": null
+    },
+    {
+      "numeral": "3.1.4",
+      "nombre": "Procedimiento de evaluaciones médicas ocupacionales",
+      "tipo": "word",
+      "codigo": "FT-SST-026",
+      "carpeta": "02_HACER/2.1_Gestion_Salud",
+      "estructura": null
+    },
+    {
+      "numeral": "3.1.5",
+      "nombre": "Procedimiento de custodia de historias clínicas",
+      "tipo": "word",
+      "codigo": "FT-SST-027",
+      "carpeta": "02_HACER/2.1_Gestion_Salud",
+      "estructura": null
+    },
+    {
+      "numeral": "3.1.6",
+      "nombre": "Procedimiento de seguimiento a restricciones y recomendaciones médico-laborales",
+      "tipo": "word",
+      "codigo": "FT-SST-028",
+      "carpeta": "02_HACER/2.1_Gestion_Salud",
+      "estructura": null
+    },
+    {
+      "numeral": "3.1.7",
+      "nombre": "Programa de estilos de vida y entorno saludable",
+      "tipo": "word",
+      "codigo": "FT-SST-029",
+      "carpeta": "02_HACER/2.1_Gestion_Salud",
+      "estructura": null
+    },
+    {
+      "numeral": "3.1.8",
+      "nombre": "Programa de servicios de higiene (agua potable, servicios sanitarios)",
+      "tipo": "word",
+      "codigo": "FT-SST-030",
+      "carpeta": "02_HACER/2.1_Gestion_Salud",
+      "estructura": null
+    },
+    {
+      "numeral": "3.1.9",
+      "nombre": "Plan de gestión integral de residuos",
+      "tipo": "word",
+      "codigo": "FT-SST-031",
+      "carpeta": "02_HACER/2.1_Gestion_Salud",
+      "estructura": null
+    },
+    {
+      "numeral": "3.2.1",
+      "nombre": "Procedimiento de reporte de accidentes de trabajo y enfermedades laborales",
+      "tipo": "word",
+      "codigo": "FT-SST-032",
+      "carpeta": "02_HACER/2.2_ATEL",
+      "estructura": null
+    },
+    {
+      "numeral": "3.2.2",
+      "nombre": "Formato de investigación de incidentes, accidentes y enfermedades laborales",
+      "tipo": "excel",
+      "codigo": "FT-SST-033",
+      "carpeta": "02_HACER/2.2_ATEL",
+      "estructura": "informe"
+    },
+    {
+      "numeral": "3.2.3",
+      "nombre": "Registro y análisis estadístico de accidentes y enfermedades laborales",
+      "tipo": "excel",
+      "codigo": "FT-SST-034",
+      "carpeta": "02_HACER/2.2_ATEL",
+      "estructura": "medicion"
+    },
+    {
+      "numeral": "3.3.1",
+      "nombre": "Ficha del indicador de frecuencia de accidentalidad",
+      "tipo": "excel",
+      "codigo": "FT-SST-035",
+      "carpeta": "02_HACER/2.2_ATEL",
+      "estructura": "medicion"
+    },
+    {
+      "numeral": "3.3.2",
+      "nombre": "Ficha del indicador de severidad de accidentalidad",
+      "tipo": "excel",
+      "codigo": "FT-SST-036",
+      "carpeta": "02_HACER/2.2_ATEL",
+      "estructura": "medicion"
+    },
+    {
+      "numeral": "3.3.3",
+      "nombre": "Ficha del indicador de proporción de accidentes mortales",
+      "tipo": "excel",
+      "codigo": "FT-SST-037",
+      "carpeta": "02_HACER/2.2_ATEL",
+      "estructura": "medicion"
+    },
+    {
+      "numeral": "3.3.4",
+      "nombre": "Ficha del indicador de prevalencia de enfermedad laboral",
+      "tipo": "excel",
+      "codigo": "FT-SST-038",
+      "carpeta": "02_HACER/2.2_ATEL",
+      "estructura": "medicion"
+    },
+    {
+      "numeral": "3.3.5",
+      "nombre": "Ficha del indicador de incidencia de enfermedad laboral",
+      "tipo": "excel",
+      "codigo": "FT-SST-039",
+      "carpeta": "02_HACER/2.2_ATEL",
+      "estructura": "medicion"
+    },
+    {
+      "numeral": "3.3.6",
+      "nombre": "Ficha del indicador de ausentismo por causa médica",
+      "tipo": "excel",
+      "codigo": "FT-SST-040",
+      "carpeta": "02_HACER/2.2_ATEL",
+      "estructura": "medicion"
+    },
+    {
+      "numeral": "4.1.1",
+      "nombre": "Metodología de identificación de peligros, evaluación y valoración de riesgos (GTC 45)",
+      "tipo": "word",
+      "codigo": "FT-SST-041",
+      "carpeta": "02_HACER/2.3_Peligros_Riesgos",
+      "estructura": null
+    },
+    {
+      "numeral": "4.1.2",
+      "nombre": "Registro de participación de los trabajadores en la identificación de peligros",
+      "tipo": "word",
+      "codigo": "FT-SST-042",
+      "carpeta": "02_HACER/2.3_Peligros_Riesgos",
+      "estructura": null
+    },
+    {
+      "numeral": "4.1.3",
+      "nombre": "Inventario de sustancias carcinógenas o con toxicidad aguda",
+      "tipo": "word",
+      "codigo": "FT-SST-043",
+      "carpeta": "02_HACER/2.3_Peligros_Riesgos",
+      "estructura": null
+    },
+    {
+      "numeral": "4.1.4",
+      "nombre": "Programa de mediciones ambientales",
+      "tipo": "word",
+      "codigo": "FT-SST-044",
+      "carpeta": "02_HACER/2.3_Peligros_Riesgos",
+      "estructura": null
+    },
+    {
+      "numeral": "4.2.1",
+      "nombre": "Plan de medidas de prevención y control de peligros y riesgos",
+      "tipo": "word",
+      "codigo": "FT-SST-045",
+      "carpeta": "02_HACER/2.4_Operacion_Seguridad",
+      "estructura": null
+    },
+    {
+      "numeral": "4.2.2",
+      "nombre": "Procedimiento de verificación de aplicación de medidas de prevención y control",
+      "tipo": "word",
+      "codigo": "FT-SST-046",
+      "carpeta": "02_HACER/2.4_Operacion_Seguridad",
+      "estructura": null
+    },
+    {
+      "numeral": "4.2.3",
+      "nombre": "Procedimientos e instructivos internos de SST",
+      "tipo": "word",
+      "codigo": "FT-SST-047",
+      "carpeta": "02_HACER/2.4_Operacion_Seguridad",
+      "estructura": null
+    },
+    {
+      "numeral": "4.2.4",
+      "nombre": "Programa y formato de inspecciones a instalaciones, maquinaria y equipos",
+      "tipo": "excel",
+      "codigo": "FT-SST-048",
+      "carpeta": "02_HACER/2.4_Operacion_Seguridad",
+      "estructura": "cronograma"
+    },
+    {
+      "numeral": "4.2.5",
+      "nombre": "Programa de mantenimiento periódico de instalaciones, equipos y herramientas",
+      "tipo": "excel",
+      "codigo": "FT-SST-049",
+      "carpeta": "02_HACER/2.4_Operacion_Seguridad",
+      "estructura": "cronograma"
+    },
+    {
+      "numeral": "4.2.6",
+      "nombre": "Registro de entrega y reposición de elementos de protección personal (EPP)",
+      "tipo": "excel",
+      "codigo": "FT-SST-050",
+      "carpeta": "02_HACER/2.4_Operacion_Seguridad",
+      "estructura": "registro"
+    },
+    {
+      "numeral": "5.1.1",
+      "nombre": "Plan de prevención, preparación y respuesta ante emergencias",
+      "tipo": "word",
+      "codigo": "FT-SST-051",
+      "carpeta": "02_HACER/2.5_Emergencias",
+      "estructura": null
+    },
+    {
+      "numeral": "5.1.2",
+      "nombre": "Acta de conformación y capacitación de la brigada de emergencias",
+      "tipo": "word",
+      "codigo": "FT-SST-052",
+      "carpeta": "02_HACER/2.5_Emergencias",
+      "estructura": null
+    },
+    {
+      "numeral": "6.1.1",
+      "nombre": "Fichas técnicas de indicadores del SG-SST",
+      "tipo": "excel",
+      "codigo": "FT-SST-053",
+      "carpeta": "03_VERIFICAR/3.1_Verificacion",
+      "estructura": "medicion"
+    },
+    {
+      "numeral": "6.1.2",
+      "nombre": "Programa de auditoría anual del SG-SST",
+      "tipo": "word",
+      "codigo": "FT-SST-054",
+      "carpeta": "03_VERIFICAR/3.1_Verificacion",
+      "estructura": null
+    },
+    {
+      "numeral": "6.1.3",
+      "nombre": "Informe de revisión por la alta dirección",
+      "tipo": "excel",
+      "codigo": "FT-SST-055",
+      "carpeta": "03_VERIFICAR/3.1_Verificacion",
+      "estructura": "informe"
+    },
+    {
+      "numeral": "6.1.4",
+      "nombre": "Plan de auditoría con participación del COPASST",
+      "tipo": "excel",
+      "codigo": "FT-SST-056",
+      "carpeta": "03_VERIFICAR/3.1_Verificacion",
+      "estructura": "cronograma"
+    },
+    {
+      "numeral": "7.1.1",
+      "nombre": "Registro de acciones preventivas y correctivas",
+      "tipo": "excel",
+      "codigo": "FT-SST-057",
+      "carpeta": "04_ACTUAR/4.1_Mejoramiento",
+      "estructura": "registro"
+    },
+    {
+      "numeral": "7.1.2",
+      "nombre": "Registro de acciones de mejora por revisión de la alta dirección",
+      "tipo": "excel",
+      "codigo": "FT-SST-058",
+      "carpeta": "04_ACTUAR/4.1_Mejoramiento",
+      "estructura": "registro"
+    },
+    {
+      "numeral": "7.1.3",
+      "nombre": "Registro de acciones de mejora por investigación de AT y EL",
+      "tipo": "excel",
+      "codigo": "FT-SST-059",
+      "carpeta": "04_ACTUAR/4.1_Mejoramiento",
+      "estructura": "registro"
+    },
+    {
+      "numeral": "7.1.4",
+      "nombre": "Plan de mejoramiento del SG-SST",
+      "tipo": "excel",
+      "codigo": "FT-SST-060",
+      "carpeta": "04_ACTUAR/4.1_Mejoramiento",
+      "estructura": "cronograma"
+    }
+  ],
+  "complementarios": [
+    {
+      "id": "INF-01",
+      "nombre": "Informe de gestión del SG-SST (resumen)",
+      "tipo": "word",
+      "codigo": "FT-SST-061",
+      "carpeta": "99_INFORMES_EJECUTIVOS",
+      "estructura": null
+    },
+    {
+      "id": "INF-02",
+      "nombre": "Informe ejecutivo de rendición de cuentas",
+      "tipo": "word",
+      "codigo": "FT-SST-062",
+      "carpeta": "99_INFORMES_EJECUTIVOS",
+      "estructura": null
+    }
+  ]
+}
