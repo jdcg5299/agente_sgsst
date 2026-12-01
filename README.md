@@ -271,21 +271,34 @@ Cada fix del backlog en [`docs/CONSTITUTION.md` §5](docs/CONSTITUTION.md) exige
 
 ## Docker
 
+La imagen arranca la **interfaz web** (Streamlit) en el puerto 8501:
+
 ```bash
-# Construir imagen
-docker build -t agente-sgsst .
+# Construir y levantar (web en http://localhost:8501)
+docker compose up -d --build
 
-# Ejecutar CLI interactiva
-docker run -it --rm \
-  -e OPENAI_API_KEY=$OPENAI_API_KEY \
-  -e GEMINI_API_KEY=$GEMINI_API_KEY \
-  -v $(pwd)/sistema_gestion:/app/sistema_gestion \
-  -v $(pwd)/data:/app/data \
-  agente-sgsst
-
-# O usando docker-compose (carga las variables desde el entorno)
-docker compose up --build
+# Alternativa: CLI interactiva dentro del contenedor
+docker compose run --rm agente-sgsst python -m agente_sgsst.main
 ```
+
+El `docker-compose.yml` monta `.env`, `data/`, `sistema_gestion/`, `credentials.json`
+y `token.pickle`, y publica el puerto solo en `127.0.0.1` (esta PC).
+
+## Despliegue para el cliente (Opción A — local)
+
+Para entregar la aplicación a un cliente que la ejecutará en un computador propio:
+
+1. Copie al equipo del cliente el directorio del proyecto (o la imagen) con:
+   `Dockerfile`, `docker-compose.yml`, `.env.example`, `app.py`, `src/`, `data/`,
+   `scripts/`, `instalar_agente_sgsst.bat` y `MANUAL_CLIENTE.md`.
+2. En el equipo del cliente: doble clic en `instalar_agente_sgsst.bat`
+   (requiere [Docker Desktop](https://www.docker.com/products/docker-desktop/)).
+   Construye la imagen, crea `.env` desde `.env.example` y abre `http://localhost:8501`.
+3. El cliente añade su propia `GROQ_API_KEY` en `.env` (sin clave opera en modo
+   simulado) y, opcionalmente, `credentials.json` para Google Drive.
+4. Respaldos: copiar periódicamente `data\` y `sistema_gestion\`.
+
+Instrucciones de operación para el cliente: [`MANUAL_CLIENTE.md`](MANUAL_CLIENTE.md).
 
 ## Seguridad y secretos
 

@@ -22,5 +22,6 @@ RUN pip install --no-cache-dir -e . \
     openai \
     google-generativeai
 
-# Comando por defecto para ejecutar el agente en contenedor
-CMD ["python", "-m", "agente_sgsst.main"]
+# Comando por defecto: interface web Streamlit (puerto 8501).
+# Alternativa CLI: docker compose run --rm agente-sgsst python -m agente_sgsst.main
+CMD ["streamlit", "run", "app.py", "--server.address", "0.0.0.0", "--server.port", "8501"]

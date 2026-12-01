@@ -73,6 +73,32 @@ class TestRenderizado:
         assert "Comercio al por menor" in prompt
         assert "III" in prompt
 
+    def test_entregable_excel_anexa_directriz_con_columnas(self):
+        prompt = construir_prompt(
+            doc_id="D-015",
+            empresa=_EMPRESA_EJEMPLO,
+            capitulo="Capítulo III",
+            nombre_documento="Plan Anual de Trabajo",
+            estandar="E2.4.1",
+            tipo="Excel",
+            estructura="cronograma",
+        )
+        assert "Cronograma de actividades" in prompt
+        assert "Actividad" in prompt
+        assert "[COLUMNAS]" not in prompt
+        assert "[PROPOSITO]" not in prompt
+
+    def test_entregable_word_no_anexa_directriz_excel(self):
+        prompt = construir_prompt(
+            doc_id="D-001",
+            empresa=_EMPRESA_EJEMPLO,
+            capitulo="Capítulo II",
+            nombre_documento="Acta de Asignacion del Responsable SST",
+            estandar="E1.1.1",
+            tipo="Word",
+        )
+        assert "Propósito del libro" not in prompt
+
 
 class TestFailLoudSinMasterPrompts:
     def test_master_prompts_ausente_lanza_error(self, tmp_path):

@@ -150,11 +150,11 @@ def _agregar_tabla_word(doc, matriz):
                             r.bold = True
 
 
-def generar_docx_ft_sst_002(md_path, docx_path, doc_info, contexto):
+def generar_docx_desde_markdown(markdown_text, docx_path, doc_info, contexto):
     """
-    Genera un archivo Word (.docx) utilizando `docs/plantilla_ft_sst_002.docx`
-    como base, rellenando el encabezado/pie institucional y parseando el
-    contenido Markdown generado por la IA en el cuerpo del documento.
+    Genera un archivo Word (.docx) a partir del texto Markdown generado por la IA,
+    usando `docs/plantilla_ft_sst_002.docx` como base. No requiere escribir un .md
+    intermedio en disco.
     """
     plantilla_real = os.path.abspath(_PLANTILLA_PATH)
     if not os.path.exists(plantilla_real):
@@ -171,9 +171,7 @@ def generar_docx_ft_sst_002(md_path, docx_path, doc_info, contexto):
         for section in doc.sections:
             _llenar_encabezado_y_pie(section, doc_info, empresa, responsable_sst, fecha_str)
 
-        # Leer contenido Markdown
-        with open(md_path, "r", encoding="utf-8") as f:
-            lines = f.read().splitlines()
+        lines = markdown_text.splitlines()
 
         # Parsear e insertar en el cuerpo del documento
         n = 0
@@ -252,3 +250,13 @@ def generar_docx_ft_sst_002(md_path, docx_path, doc_info, contexto):
     except Exception as e:
         print(f"Error generando docx con plantilla: {str(e)}")
         return False
+
+
+def generar_docx_ft_sst_002(md_path, docx_path, doc_info, contexto):
+    """
+    Genera un archivo Word (.docx) a partir de un archivo `.md` existente,
+    conservando la compatibilidad con el flujo histórico.
+    """
+    with open(md_path, "r", encoding="utf-8") as f:
+        markdown_text = f.read()
+    return generar_docx_desde_markdown(markdown_text, docx_path, doc_info, contexto)

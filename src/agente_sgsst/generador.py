@@ -2,7 +2,8 @@ import os
 from datetime import datetime
 from agente_sgsst.rendering.maquetador import get_header_ft_sst_002
 from agente_sgsst.generation.llm_client import LLMClient
-from agente_sgsst.rendering.docx_plantilla import generar_docx_ft_sst_002
+from agente_sgsst.rendering.docx_plantilla import generar_docx_desde_markdown
+from agente_sgsst.rendering.excel_documento import generar_excel_documento
 from agente_sgsst.generation.prompt_registry import construir_prompt
 from agente_sgsst.domain.clasificacion import get_applicable_items
 
@@ -91,6 +92,62 @@ _CATALOGO_MAESTRO = (
     ("D-060", "N/A", "Diagnostico Inicial SG-SST (Completo)", "99_INFORMES", "99_INFORMES_EJECUTIVOS"),
 )
 
+# Tipo de salida por numeral según columna L del instrumento oficial
+# `docs/Diagnostico Resolucion 0312 de 2019.xls` (hoja "Diagnostico inicial").
+# Opción A: se aplica por numeral del catálogo; L vacía/N/A => Word.
+_TIPO_DOCUMENTO = {
+    "D-003": "Excel",
+    "D-007": "Excel",
+    "D-009": "Excel",
+    "D-013": "Excel",
+    "D-015": "Excel",
+    "D-016": "Excel",
+    "D-017": "Excel",
+    "D-018": "Excel",
+    "D-023": "Excel",
+    "D-033": "Excel",
+    "D-034": "Excel",
+    "D-035": "Excel",
+    "D-043": "Excel",
+    "D-044": "Excel",
+    "D-045": "Excel",
+    "D-050": "Excel",
+    "D-051": "Excel",
+    "D-052": "Excel",
+    "D-053": "Excel",
+    "D-054": "Excel",
+    "D-055": "Excel",
+    "D-056": "Excel",
+    "D-057": "Excel",
+}
+
+# Estructura genérica del Excel según propósito del entregable.
+_ESTRUCTURA_EXCEL = {
+    "D-003": "presupuesto",
+    "D-007": "registro",
+    "D-009": "cronograma",
+    "D-013": "medicion",
+    "D-015": "cronograma",
+    "D-016": "registro",
+    "D-017": "informe",
+    "D-018": "matriz",
+    "D-023": "medicion",
+    "D-033": "informe",
+    "D-034": "medicion",
+    "D-035": "medicion",
+    "D-043": "registro",
+    "D-044": "cronograma",
+    "D-045": "registro",
+    "D-050": "medicion",
+    "D-051": "cronograma",
+    "D-052": "registro",
+    "D-053": "informe",
+    "D-054": "registro",
+    "D-055": "registro",
+    "D-056": "cronograma",
+    "D-057": "informe",
+}
+
 # Documentos que se generan siempre, sin importar el capítulo (hallazgo 5.11):
 # el Diagnóstico FT-SST-001 (D-014) y los informes ejecutivos (D-058 a D-060).
 _DOCUMENTOS_SIEMPRE_INCLUIDOS = frozenset({"D-014", "D-058", "D-059", "D-060"})
@@ -115,6 +172,8 @@ def cargar_catalogo():
             "fase": fase,
             "carpeta": carpeta,
             "codigo": _codigo_formato(doc_id),
+            "tipo": _TIPO_DOCUMENTO.get(doc_id, "Word"),
+            "estructura": _ESTRUCTURA_EXCEL.get(doc_id),
         }
         for doc_id, estandar, nombre, fase, carpeta in _CATALOGO_MAESTRO
     }
@@ -165,8 +224,8 @@ def documentos_aplicables_por_capitulo(capitulo):
 
 def generar_documento_individual(contexto, doc_id):
     """
-    Genera un documento individual utilizando el LLM conectado y exporta tanto en .md como en .docx
-    aplicando el estándar FT-SST-002.
+    Genera un documento individual con el LLM y lo exporta en Word (.docx) o Excel
+    (.xlsx) según la columna L del instrumento oficial (Res. 0312). No genera .md.
     """
     doc_info = obtener_documento(doc_id)
     if not doc_info:
@@ -185,6 +244,8 @@ def generar_documento_individual(contexto, doc_id):
         capitulo=capitulo,
         nombre_documento=doc_info["nombre"],
         estandar=estandar_ref,
+        tipo=doc_info["tipo"],
+        estructura=doc_info["estructura"],
     )
 
     print(f"Generando contenido con IA para: {doc_info['nombre']}...")
@@ -199,7 +260,7 @@ def generar_documento_individual(contexto, doc_id):
         logo_path=empresa.get("logo") or None,
     )
 
-    # Estructura final Markdown
+    # Estructura final del contenido (se renderiza en memoria; no se escribe .md)
     markdown_content = f"""# {doc_info["nombre"]}
 
 {header.strip()}
@@ -210,22 +271,21 @@ def generar_documento_individual(contexto, doc_id):
 *Documento generado y certificado por Agente IA SG-SST (Decreto 1072 / Res. 0312)*
 """
 
-    # Guardar en la carpeta correspondiente
     ruta_carpeta = f"sistema_gestion/{doc_info['carpeta']}"
     os.makedirs(ruta_carpeta, exist_ok=True)
 
     base_filename = f"{ruta_carpeta}/{doc_info['codigo']}_{doc_info['nombre'].replace(' ', '_')}"
-    md_file = f"{base_filename}.md"
-    docx_file = f"{base_filename}.docx"
 
-    # Escribir Markdown
-    with open(md_file, "w", encoding="utf-8") as f:
-        f.write(markdown_content)
-
-    print(f"Guardado Markdown: {md_file}")
-
-    # Convertir a Word (.docx) usando la plantilla oficial FT-SST-002
-    generar_docx_ft_sst_002(md_file, docx_file, doc_info, contexto)
+    if doc_info["tipo"] == "Excel":
+        salida = f"{base_filename}.xlsx"
+        if not generar_excel_documento(markdown_content, doc_info, contexto, salida):
+            return False
+        print(f"Guardado Excel: {salida}")
+    else:
+        salida = f"{base_filename}.docx"
+        if not generar_docx_desde_markdown(markdown_content, salida, doc_info, contexto):
+            return False
+        print(f"Guardado Word: {salida}")
 
     if doc_id not in contexto["estado_sistema"]["documentos_generados"]:
         contexto["estado_sistema"]["documentos_generados"].append(doc_id)
