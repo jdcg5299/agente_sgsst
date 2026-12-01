@@ -6,14 +6,14 @@ y sincronización con Google Drive.
 """
 
 import os
-import json
 import streamlit as st
-from pathlib import Path
 
-from agente_sgsst.domain.clasificacion import clasificar_empresa, get_applicable_items
+from agente_sgsst import rutas
+from agente_sgsst.contexto import capitulo_de, cargar_contexto, guardar_contexto
+from agente_sgsst.domain.clasificacion import RiesgoARL, clasificar_empresa, get_applicable_items
 from agente_sgsst.domain.ponderacion import cargar_estandares_capitulo_iii
 from agente_sgsst.rendering.diagnostico import generar_diagnostico_base
-from agente_sgsst.generador import cargar_catalogo, generar_documento_individual
+from agente_sgsst.generador import cargar_catalogo, generar_documento_individual, ruta_documento
 from agente_sgsst.integrations.gdrive_sync import GoogleDriveSync
 
 st.set_page_config(
@@ -21,42 +21,6 @@ st.set_page_config(
     page_icon="🛡️",
     layout="wide",
 )
-
-CONTEXTO_PATH = "data/contexto_empresa.json"
-DATA_TEMPLATE = "data/contexto_empresa_template.json"
-
-
-def cargar_contexto():
-    if not os.path.exists(CONTEXTO_PATH):
-        os.makedirs("data", exist_ok=True)
-        if os.path.exists(DATA_TEMPLATE):
-            with open(DATA_TEMPLATE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-        else:
-            data = {
-                "empresa": {
-                    "razon_social": "",
-                    "nit": "",
-                    "direccion": "",
-                    "representante_legal": "",
-                    "actividad_economica": "",
-                    "clase_riesgo_arl": 1,
-                    "total_trabajadores": 10,
-                    "logo": "",
-                },
-                "responsable_sst": {"nombre": "", "cc": "", "formacion": "", "licencia": ""},
-                "estado_sistema": {"capitulo_aplicable": "", "documentos_generados": []},
-            }
-        with open(CONTEXTO_PATH, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-    with open(CONTEXTO_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-def guardar_contexto(ctx):
-    os.makedirs("data", exist_ok=True)
-    with open(CONTEXTO_PATH, "w", encoding="utf-8") as f:
-        json.dump(ctx, f, indent=2, ensure_ascii=False)
 
 
 def main():
@@ -89,8 +53,8 @@ def main():
         st.subheader("Logo Institucional")
         logo_file = st.file_uploader("Subir Logo (PNG / JPG)", type=["png", "jpg", "jpeg"])
         if logo_file is not None:
-            os.makedirs("data", exist_ok=True)
-            logo_path = os.path.join("data", logo_file.name)
+            rutas.ruta_datos().mkdir(parents=True, exist_ok=True)
+            logo_path = str(rutas.ruta_datos() / logo_file.name)
             with open(logo_path, "wb") as f:
                 f.write(logo_file.getbuffer())
             contexto["empresa"]["logo"] = logo_path
@@ -114,14 +78,20 @@ def main():
                 "Actividad Económica Principal", value=contexto["empresa"].get("actividad_economica", "")
             )
 
-            riesgo_actual = contexto["empresa"].get("clase_riesgo_arl", 1)
-            riesgo_idx = int(riesgo_actual) - 1 if 1 <= int(riesgo_actual) <= 5 else 0
-            riesgo_arl = st.selectbox("Clase de Riesgo ARL (I - V)", [1, 2, 3, 4, 5], index=riesgo_idx)
+            # Hallazgo 5.20: el riesgo se maneja siempre en romano (I–V), igual que el CLI.
+            opciones_riesgo = [r.value for r in RiesgoARL]
+            riesgo_actual = contexto["empresa"].get("clase_riesgo_arl") or ""
+            riesgo_arl = st.selectbox(
+                "Clase de Riesgo ARL (I - V)",
+                opciones_riesgo,
+                index=opciones_riesgo.index(riesgo_actual) if riesgo_actual in opciones_riesgo else None,
+                placeholder="Seleccione la clase de riesgo",
+            )
 
             trabajadores = st.number_input(
                 "Número total de trabajadores",
                 min_value=1,
-                value=int(contexto["empresa"].get("total_trabajadores", 10)),
+                value=max(1, int(contexto["empresa"].get("total_trabajadores") or 1)),
             )
 
             st.subheader("Responsable del SG-SST")
@@ -130,20 +100,22 @@ def main():
             resp_cc = st.text_input("Cédula del Responsable SST", value=resp.get("cc", ""))
 
             submitted = st.form_submit_button("Guardar Datos")
-            if submitted:
+            if submitted and riesgo_arl is None:
+                st.error("Seleccione la clase de riesgo ARL de la empresa.")
+            elif submitted:
                 contexto["empresa"]["razon_social"] = razon_social
                 contexto["empresa"]["nit"] = nit
                 contexto["empresa"]["direccion"] = direccion
                 contexto["empresa"]["representante_legal"] = rep_legal
                 contexto["empresa"]["actividad_economica"] = actividad
-                contexto["empresa"]["clase_riesgo_arl"] = int(riesgo_arl)
+                contexto["empresa"]["clase_riesgo_arl"] = riesgo_arl
                 contexto["empresa"]["total_trabajadores"] = int(trabajadores)
 
                 resp["nombre"] = resp_nombre
                 resp["cc"] = resp_cc
 
                 # Actualizar clasificación automática
-                cap = clasificar_empresa(int(trabajadores), int(riesgo_arl))
+                cap = clasificar_empresa(int(trabajadores), riesgo_arl)
                 contexto.setdefault("estado_sistema", {})["capitulo_aplicable"] = cap
 
                 guardar_contexto(contexto)
@@ -159,7 +131,11 @@ def main():
         if not empresa.get("razon_social"):
             st.warning("⚠️ Primero configure los datos de la empresa en la sección 1.")
         else:
-            capitulo = clasificar_empresa(empresa["total_trabajadores"], empresa["clase_riesgo_arl"])
+            try:
+                capitulo = capitulo_de(contexto)
+            except ValueError as e:
+                st.error(str(e))
+                st.stop()
             st.info(
                 f"Empresa: **{empresa['razon_social']}** (NIT: {empresa['nit']}) "
                 f"| Capítulo aplicable: **{capitulo}**"
@@ -251,7 +227,7 @@ def main():
                 except ValueError as e:
                     st.error(f"No se pudo generar el diagnóstico: {e}")
 
-            diag_path = Path("sistema_gestion/99_INFORMES_EJECUTIVOS/Diagnostico_Inicial_Resolucion_0312.md")
+            diag_path = rutas.ruta_diagnostico_md()
             if diag_path.exists():
                 st.markdown("---")
                 st.subheader("Vista Previa del Diagnóstico")
@@ -277,7 +253,12 @@ def main():
         if not empresa.get("razon_social"):
             st.warning("⚠️ Primero configure los datos de la empresa en la sección 1.")
         else:
-            capitulo = contexto.get("estado_sistema", {}).get("capitulo_aplicable", "Capítulo I")
+            # Hallazgo 5.21: sin capítulo por defecto; sin datos válidos no se genera.
+            try:
+                capitulo = capitulo_de(contexto)
+            except ValueError as e:
+                st.error(str(e))
+                st.stop()
             st.info(f"Capítulo activo: **{capitulo}**")
 
             st.subheader("Opción A: Generación Integral Completa")
@@ -309,10 +290,7 @@ def main():
                         st.success(f"Documento {doc_id_sel} generado con éxito.")
                         info = catalogo[doc_id_sel]
                         extension = "xlsx" if info["tipo"] == "Excel" else "docx"
-                        ruta_salida = (
-                            f"sistema_gestion/{info['carpeta']}/{info['codigo']}_"
-                            f"{info['nombre'].replace(' ', '_')}.{extension}"
-                        )
+                        ruta_salida = str(ruta_documento(info, extension))
                         if os.path.exists(ruta_salida):
                             mime = (
                                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -335,7 +313,7 @@ def main():
     elif menu == "☁️ 4. Google Drive":
         st.header("Sincronización con Google Drive")
         st.markdown(
-            "Sube automáticamente la estructura PHVA (`sistema_gestion/`) a Google Drive mediante OAuth 2.0."
+            "Sube automáticamente la estructura PHVA (carpeta de salida) a Google Drive mediante OAuth 2.0."
         )
 
         cred_file = st.file_uploader("Subir credentials.json de Google Cloud", type=["json"])

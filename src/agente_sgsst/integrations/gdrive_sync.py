@@ -7,6 +7,7 @@ y evita re-subir archivos ya existentes.
 import os
 import pickle
 import json
+from agente_sgsst import rutas
 from google.auth.transport.requests import Request
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
@@ -143,7 +144,7 @@ class GoogleDriveSync:
         self._guardar_cache()
         return file_id
 
-    def sincronizar_directorio(self, raiz_local="sistema_gestion", drive_root_name="Sistema_Gestion_SGSST"):
+    def sincronizar_directorio(self, raiz_local=None, drive_root_name="Sistema_Gestion_SGSST"):
         """
         Sincroniza recursivamente la carpeta local con Google Drive manteniendo la estructura PHVA.
         Omitiendo archivos ya subidos y sin cambios.
@@ -152,6 +153,8 @@ class GoogleDriveSync:
             print("Sincronización con Google Drive simulada correctamente.")
             return
 
+        if raiz_local is None:
+            raiz_local = str(rutas.ruta_salida())
         print(f"Iniciando sincronización jerárquica de '{raiz_local}' con Google Drive...")
         root_id = self.obtener_o_crear_carpeta(drive_root_name)
 

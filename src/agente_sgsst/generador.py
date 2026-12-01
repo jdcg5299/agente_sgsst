@@ -5,6 +5,8 @@ from agente_sgsst.generation.llm_client import LLMClient
 from agente_sgsst.rendering.docx_plantilla import generar_docx_desde_markdown
 from agente_sgsst.rendering.excel_documento import generar_excel_documento
 from agente_sgsst.generation.prompt_registry import construir_prompt
+from agente_sgsst import rutas
+from agente_sgsst.contexto import capitulo_de
 from agente_sgsst.domain.clasificacion import get_applicable_items
 
 llm = LLMClient()
@@ -233,7 +235,7 @@ def generar_documento_individual(contexto, doc_id):
         return False
 
     empresa = contexto["empresa"]
-    capitulo = contexto["estado_sistema"].get("capitulo_aplicable", "Capítulo I")
+    capitulo = capitulo_de(contexto)
 
     # El prompt NO se hardcodea aquí (hallazgo 5.5): se resuelve y versiona desde
     # docs/master_prompts.md vía el registro de prompts.
@@ -271,10 +273,8 @@ def generar_documento_individual(contexto, doc_id):
 *Documento generado y certificado por Agente IA SG-SST (Decreto 1072 / Res. 0312)*
 """
 
-    ruta_carpeta = f"sistema_gestion/{doc_info['carpeta']}"
-    os.makedirs(ruta_carpeta, exist_ok=True)
-
-    base_filename = f"{ruta_carpeta}/{doc_info['codigo']}_{doc_info['nombre'].replace(' ', '_')}"
+    base_filename = str(ruta_documento(doc_info, ""))
+    os.makedirs(os.path.dirname(base_filename), exist_ok=True)
 
     if doc_info["tipo"] == "Excel":
         salida = f"{base_filename}.xlsx"
@@ -287,14 +287,23 @@ def generar_documento_individual(contexto, doc_id):
             return False
         print(f"Guardado Word: {salida}")
 
-    if doc_id not in contexto["estado_sistema"]["documentos_generados"]:
-        contexto["estado_sistema"]["documentos_generados"].append(doc_id)
+    generados = contexto.setdefault("estado_sistema", {}).setdefault("documentos_generados", [])
+    if doc_id not in generados:
+        generados.append(doc_id)
 
     return True
 
 
+def ruta_documento(doc_info, extension):
+    """Ruta de salida de un documento del catálogo (sin extensión si `extension` es vacía)."""
+    nombre = f"{doc_info['codigo']}_{doc_info['nombre'].replace(' ', '_')}"
+    if extension:
+        nombre = f"{nombre}.{extension}"
+    return rutas.ruta_salida() / doc_info["carpeta"] / nombre
+
+
 def generar_documentos_por_capitulo(contexto):
-    capitulo = contexto["estado_sistema"].get("capitulo_aplicable", "Capítulo I")
+    capitulo = capitulo_de(contexto)
     doc_ids = list(documentos_aplicables_por_capitulo(capitulo))
     print(f"Generando {len(doc_ids)} documentos aplicables al {capitulo}...")
     generados = 0
