@@ -1,9 +1,14 @@
 services:
   agente-sgsst:
-  # Omit build if you want to pull or build directly
     build: .
     container_name: agente_sgsst_container
     restart: unless-stopped
+    ports:
+      # Solo esta PC. Para acceso desde otros PCs de la oficina use 8501:8501
+      # (documentado en el Manual del Cliente).
+      - "127.0.0.1:8501:8501"
+    environment:
+      STREAMLIT_SERVER_HEADLESS: "true"
     volumes:
       - ./sistema_gestion:/app/sistema_gestion
       - ./data:/app/data

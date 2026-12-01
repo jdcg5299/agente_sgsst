@@ -70,7 +70,7 @@ def listar_documentos():
     catalogo = cargar_catalogo()
     print("\n--- DOCUMENTOS DISPONIBLES EN CATÁLOGO ---")
     for doc_id, info in catalogo.items():
-        print(f"  {doc_id}: {info['nombre']} (Estándar: {info['estandar']})")
+        print(f"  {doc_id}: {info['nombre']} (Estándar: {info['estandar']} · {info['tipo']})")
 
 
 def menu_principal(contexto):

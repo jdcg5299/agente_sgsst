@@ -64,3 +64,52 @@ class TestFiltradoPorCapitulo:
         for doc_id, info in catalogo.items():
             numeral = _numeral_documento(info)
             assert numeral is not None or doc_id in {"D-058", "D-059", "D-060"}, doc_id
+
+
+class TestTipoSalida:
+    """Tipo de salida por documento según la columna L del instrumento oficial."""
+
+    EXCEL_ESPERADOS = {
+        "D-003",
+        "D-007",
+        "D-009",
+        "D-013",
+        "D-015",
+        "D-016",
+        "D-017",
+        "D-018",
+        "D-023",
+        "D-033",
+        "D-034",
+        "D-035",
+        "D-043",
+        "D-044",
+        "D-045",
+        "D-050",
+        "D-051",
+        "D-052",
+        "D-053",
+        "D-054",
+        "D-055",
+        "D-056",
+        "D-057",
+    }
+
+    def test_solo_los_documentos_con_l_excel_son_excel(self):
+        catalogo = cargar_catalogo()
+        excel = {doc_id for doc_id, info in catalogo.items() if info["tipo"] == "Excel"}
+        assert excel == self.EXCEL_ESPERADOS
+
+    def test_l_vacia_o_na_es_word_por_defecto(self):
+        catalogo = cargar_catalogo()
+        for doc_id in ("D-004", "D-011", "D-014", "D-024", "D-026", "D-058", "D-060"):
+            assert catalogo[doc_id]["tipo"] == "Word", doc_id
+
+    def test_todo_excel_declara_estructura_valida(self):
+        catalogo = cargar_catalogo()
+        estructuras = {"presupuesto", "cronograma", "medicion", "registro", "matriz", "informe"}
+        for doc_id, info in catalogo.items():
+            if info["tipo"] == "Excel":
+                assert info["estructura"] in estructuras, doc_id
+            else:
+                assert info["estructura"] is None, doc_id

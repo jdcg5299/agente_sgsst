@@ -62,6 +62,8 @@ PLACEHOLDERS = (
     "ACTIVIDAD_ECONOMICA",
     "NOMBRE_DOCUMENTO",
     "ESTANDAR",
+    "PROPOSITO",
+    "COLUMNAS",
 )
 
 
@@ -126,6 +128,11 @@ class PromptRegistry:
             return self._registros[doc_id]["prompt"]
         return self._registros[_PROMPT_GENERICO_KEY]["prompt"]
 
+    def obtener_bloque(self, clave: str) -> str:
+        """Devuelve el prompt de un bloque auxiliar (p. ej. "EXCEL") o cadena vacía."""
+        registro = self._registros.get(clave)
+        return registro["prompt"] if registro else ""
+
     @staticmethod
     def renderizar(prompt_plantilla: str, datos: dict[str, Any]) -> str:
         """Reemplaza los placeholders [X] o {X} por los valores del contexto."""
@@ -147,15 +154,27 @@ def get_registry() -> PromptRegistry:
     return _registry
 
 
-def construir_prompt(doc_id: str, empresa: dict, capitulo: str, nombre_documento: str, estandar: str) -> str:
+def construir_prompt(
+    doc_id: str,
+    empresa: dict,
+    capitulo: str,
+    nombre_documento: str,
+    estandar: str,
+    tipo: str = "Word",
+    estructura: str | None = None,
+) -> str:
     """Orquesta la resolución del prompt y su renderizado para un documento.
 
     `empresa` debe contener: razon_social, nit, representante_legal,
     actividad_economica, clase_riesgo_arl, total_trabajadores.
+
+    Para entregables Excel se anexa la directriz del bloque [EXCEL] de
+    `master_prompts.md`, con el propósito y las columnas de la estructura.
     """
     registry = get_registry()
     plantilla = registry.obtener_prompt_plantilla(doc_id)
 
+    proposito, columnas = _directriz_excel(estructura)
     datos = {
         "RAZON_SOCIAL": empresa.get("razon_social", ""),
         "NIT": empresa.get("nit", ""),
@@ -166,5 +185,56 @@ def construir_prompt(doc_id: str, empresa: dict, capitulo: str, nombre_documento
         "ACTIVIDAD_ECONOMICA": empresa.get("actividad_economica", ""),
         "NOMBRE_DOCUMENTO": nombre_documento,
         "ESTANDAR": estandar,
+        "PROPOSITO": proposito,
+        "COLUMNAS": columnas,
     }
-    return registry.renderizar(plantilla, datos)
+    prompt = registry.renderizar(plantilla, datos)
+
+    if str(tipo).strip().lower() == "excel":
+        directriz = registry.renderizar(registry.obtener_bloque("EXCEL"), datos)
+        prompt = f"{prompt}\n\n{directriz}"
+    return prompt
+
+
+_PROPOSITOS = {
+    "presupuesto": "Presupuesto (rubros, valores y fuentes de financiación)",
+    "cronograma": "Cronograma de actividades (fechas, responsables y seguimiento)",
+    "medicion": "Medición de indicadores (fórmulas, metas y resultados)",
+    "registro": "Registro (eventos, participantes y evidencias)",
+    "matriz": "Matriz (elementos, evaluación y controles)",
+    "informe": "Informe (objetivo, alcance, resultados y conclusiones)",
+}
+
+_COLUMNAS_EXCEL = {
+    "presupuesto": (
+        "N°, Rubro, Descripción, Justificación, Valor unitario, Cantidad, Valor total, "
+        "Fuente, Responsable, Periodicidad, Observaciones"
+    ),
+    "cronograma": (
+        "N°, Actividad, Objetivo, Meta, Responsable, Recursos, Inicio, Fin, "
+        "Periodicidad, Ene-Dic, Estado, Evidencia"
+    ),
+    "medicion": (
+        "N°, Indicador, Definición, Fórmula, Unidad, Meta, Frecuencia, Fuente, "
+        "Responsable, Resultado, % Cumplimiento, Observaciones"
+    ),
+    "registro": (
+        "N°, Fecha, Evento/Actividad, Descripción, Participantes, Responsable, "
+        "Resultado, Evidencia, Observaciones"
+    ),
+    "matriz": (
+        "N°, Categoría, Elemento/Requisito, Descripción, Aplicabilidad, Evaluación, "
+        "Nivel/Prioridad, Control/Acción, Responsable, Evidencia"
+    ),
+    "informe": (
+        "Sección, Contenido (objetivo, alcance, metodología, resultados, conclusiones, recomendaciones)"
+    ),
+}
+
+
+def _directriz_excel(estructura: str | None) -> tuple[str, str]:
+    clave = (estructura or "registro").strip().lower()
+    return (
+        _PROPOSITOS.get(clave, "Documento de registro"),
+        _COLUMNAS_EXCEL.get(clave, _COLUMNAS_EXCEL["registro"]),
+    )

@@ -295,7 +295,10 @@ def main():
             doc_id_sel = st.selectbox(
                 "Seleccione el documento del catálogo",
                 options=list(catalogo.keys()),
-                format_func=lambda x: f"{x}: {catalogo[x]['nombre']} (Estándar {catalogo[x]['estandar']})",
+                format_func=lambda x: (
+                    f"{x}: {catalogo[x]['nombre']} (Estándar {catalogo[x]['estandar']}"
+                    f" · {catalogo[x]['tipo']})"
+                ),
             )
 
             if st.button("Generar Documento Seleccionado"):
@@ -305,16 +308,23 @@ def main():
                     if success:
                         st.success(f"Documento {doc_id_sel} generado con éxito.")
                         info = catalogo[doc_id_sel]
-                        docx_path = (
+                        extension = "xlsx" if info["tipo"] == "Excel" else "docx"
+                        ruta_salida = (
                             f"sistema_gestion/{info['carpeta']}/{info['codigo']}_"
-                            f"{info['nombre'].replace(' ', '_')}.docx"
+                            f"{info['nombre'].replace(' ', '_')}.{extension}"
                         )
-                        if os.path.exists(docx_path):
-                            with open(docx_path, "rb") as f:
+                        if os.path.exists(ruta_salida):
+                            mime = (
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                                if extension == "xlsx"
+                                else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                            )
+                            with open(ruta_salida, "rb") as f:
                                 st.download_button(
-                                    f"📥 Descargar {info['codigo']}.docx",
+                                    f"📥 Descargar {info['codigo']}.{extension}",
                                     f,
-                                    file_name=os.path.basename(docx_path),
+                                    file_name=os.path.basename(ruta_salida),
+                                    mime=mime,
                                 )
                     else:
                         st.error("Error al generar el documento.")

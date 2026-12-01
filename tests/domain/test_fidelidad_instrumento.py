@@ -2,7 +2,7 @@
 Fidelidad del diagnóstico contra el instrumento oficial de la Resolución 0312/2019.
 
 Estos tests no comparan la salida contra otras pruebas: leen el `.xls` que se
-entrega al usuario (`docs/Diagnostico Resolucion 0312 de 2019 - 2026.xls`, hoja
+entrega al usuario (`docs/Diagnostico Resolucion 0312 de 2019.xls`, hoja
 "Diagnostico inicial") y lo contrastan contra el modelo de dominio. Si alguien
 edita el JSON maestro, o el generador, y el resultado deja de coincidir con el
 instrumento que la empresa va a firmar, estos tests fallan.
@@ -26,7 +26,7 @@ from agente_sgsst.domain.ponderacion import (
     total_minimos_estandares,
 )
 
-INSTRUMENTO = Path(__file__).resolve().parents[2] / "docs" / "Diagnostico Resolucion 0312 de 2019 - 2026.xls"
+INSTRUMENTO = Path(__file__).resolve().parents[2] / "docs" / "Diagnostico Resolucion 0312 de 2019.xls"
 HOJA = "Diagnostico inicial"
 
 _RE_NUMERAL = re.compile(r"\d+\.\d+\.\d+")
@@ -100,10 +100,11 @@ class TestTablaDeValoresContraficheroOficial:
         total = sum(valor for _, _, _, valor in filas_oficiales.values())
         assert total == pytest.approx(1.0)
 
-    def test_el_encabezado_del_oficial_tiene_las_11_columnas_del_instrumento(self, filas_oficiales):
+    def test_el_encabezado_del_oficial_tiene_las_12_columnas_del_instrumento(self, filas_oficiales):
         libro = xlrd.open_workbook(str(INSTRUMENTO))
         hoja = libro.sheet_by_name(HOJA)
-        assert hoja.ncols == 11
+        # 11 columnas del instrumento + columna L (Word/Excel) que define el tipo de salida.
+        assert hoja.ncols == 12
 
 
 class TestJerarquiaContraficheroOficial:

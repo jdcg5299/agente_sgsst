@@ -30,7 +30,9 @@ class GoogleDriveSync:
 
     def _autenticar(self):
         creds = None
-        if os.path.exists(self.token_path):
+        # isfile (no exists): un bind-mount de docker crea una carpeta vacía si el
+        # archivo no existe; isfile evita intentar leer un directorio como token.
+        if os.path.isfile(self.token_path):
             with open(self.token_path, "rb") as token:
                 creds = pickle.load(token)
 
@@ -41,7 +43,7 @@ class GoogleDriveSync:
                 except Exception:
                     creds = None
             if not creds:
-                if os.path.exists(self.credentials_path):
+                if os.path.isfile(self.credentials_path):
                     try:
                         flow = InstalledAppFlow.from_client_secrets_file(self.credentials_path, SCOPES)
                         creds = flow.run_local_server(port=0)

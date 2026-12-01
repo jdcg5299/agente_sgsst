@@ -50,3 +50,12 @@ Este archivo contiene los prompts especializados para cada tipo de documento del
 > Actúa como Consultor Senior en Seguridad y Salud en el Trabajo (SG-SST) en Colombia. Redacta el documento oficial denominado "[NOMBRE_DOCUMENTO]" correspondiente al estándar [ESTANDAR] de la Resolución 0312 de 2019, para la empresa [RAZON_SOCIAL] con NIT [NIT], representada legalmente por [REPRESENTANTE_LEGAL].
 > El contenido debe estar redactado con rigor técnico y jurídico, cumpliendo a cabalidad con el Decreto 1072 de 2015.
 > Incluye objetivos claros, alcance, responsabilidades, desarrollo técnico del procedimiento o formato, y control de cambios.
+
+---
+
+## [EXCEL] Directriz para Entregables en Excel
+- **Prompt:**
+> El entregable es un archivo Excel (.xlsx) denominado ""[NOMBRE_DOCUMENTO]"" (estándar [ESTANDAR]). Propósito del libro: [PROPOSITO].
+> Estructura el contenido como registros tabulares compatibles con las siguientes columnas: [COLUMNAS].
+> Incluye una sección de objetivo, alcance y responsables, y al menos una tabla en Markdown con encabezado y filas de ejemplo realistas para la empresa [RAZON_SOCIAL] (NIT [NIT], riesgo ARL [RIESGO], [TRABAJADORES] trabajadores).
+> No incluyas texto introductorio fuera de las secciones; prioriza datos completos, consistentes y verificables para el ciclo PHVA.
