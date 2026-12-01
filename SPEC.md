@@ -31,7 +31,7 @@ Una herramienta que construye el **Sistema de Gestión de Seguridad y Salud en e
 2. Clasifica el capítulo aplicable (I: 7 estándares · II: 21 · III: 60).
 3. Calcula el **diagnóstico inicial ponderado FT-SST-001** con un motor determinista y lo entrega en el `.xlsx` que replica el instrumento oficial.
 4. Genera el **set documental**: **un entregable por cada uno de los 60 numerales del instrumento**, en Excel si su columna L dice Excel y en **Word en los demás casos (Word o vacía)**, filtrado por capítulo, con el diseño de referencia FT-SST-002.
-5. Organiza la salida en carpetas **PHVA** y, opcionalmente, la sincroniza con **Google Drive**.
+5. Organiza la salida en carpetas **PHVA**.
 
 ### Para quién y modelo de negocio
 El producto se usará de **dos formas** con el mismo código, en este orden:
@@ -62,12 +62,12 @@ Ids estables. "Código actual" ancla cada módulo al código existente.
 | `catalogo` | Registro único de entregables **derivado del `.xls`**: 60 numerales, nombre, tipo (Excel según columna L; Word en el resto), código FT-SST, carpeta PHVA, filtrado por capítulo | `clasificacion` | `generador.py` (`_CATALOGO_MAESTRO`…), `docs/catalogo_documental.md` | ❌ Numeración divergente (H-5.18) |
 | `generacion` | Registro de prompts (`master_prompts.md`) + cliente LLM multi-proveedor + modo simulado explícito | `catalogo` | `generation/prompt_registry.py`, `generation/llm_client.py`, `docs/master_prompts.md` | ⚠️ Fallback silencioso (H-5.22) |
 | `documentos` | Render Word (diseño de referencia FT-SST-002) y Excel en la carpeta PHVA de la empresa | `catalogo`, `generacion`, `empresa` | `generador.py` (orquestación), `rendering/docx_plantilla.py`, `rendering/excel_documento.py`, `rendering/maquetador.py`, `rendering/converter.py` | ⚠️ Plantilla con datos reales (H-5.19) |
-| `drive` | Sincronización con Google Drive | `documentos` | `integrations/gdrive_sync.py` (inactivo) | ⏸️ Fuera de la etapa 1 (S-13): no desarrollado ni validado; requiere su propia spec |
+| `drive` | Sincronización con Google Drive | `documentos` | — (eliminado el 2026-12-01) | ⏸️ Fuera de la etapa 1 (S-13): no desarrollado ni validado; requiere su propia spec |
 | `interfaz` | Web Streamlit (canal principal) y CLI (secundario) que orquestan los módulos | todos los anteriores | `app.py`, `main.py`, `cli/main.py` | ⚠️ CLI duplicado (H-5.24) |
 | `distribucion` | Empaquetado e instalación: Docker, `.bat`, `.env.example`, manual, CI | `interfaz` | `Dockerfile`, `docker-compose.yml`, `instalar_agente_sgsst.bat`, `MANUAL_CLIENTE.md`, `.github/workflows/ci.yml` | ⚠️ CI en rojo (H-5.25) |
 
 **Orden de construcción / remediación:**
-`clasificacion` → `diagnostico`, `empresa`, `catalogo` → `generacion` → `documentos` → `drive` → `interfaz` → `distribucion`
+`clasificacion` → `diagnostico`, `empresa`, `catalogo` → `generacion` → `documentos` → `interfaz` → `distribucion`
 
 Los contratos entre módulos se documentan en `SPEC-<id>.md` del módulo proveedor, solo para los módulos que se vayan a tocar.
 
@@ -81,8 +81,7 @@ Los contratos entre módulos se documentan en `SPEC-<id>.md` del módulo proveed
 | Gestor | `uv` (backend `uv_build`), lockfile `uv.lock` |
 | Web | Streamlit ≥ 1.64 |
 | Documentos | `python-docx` ≥ 1.2 (Word), `openpyxl` ≥ 3.1.5 (Excel), `pypdf` ≥ 5.2 (RUT) |
-| LLM | Groq (`openai/gpt-oss-120b`, vía `requests`), OpenAI (`gpt-4o`), Gemini (`gemini-1.5-pro`), modo `simulado` |
-| Drive | `google-api-python-client`, `google-auth-oauthlib` (scope `drive.file`) |
+| LLM | Groq (`openai/gpt-oss-120b`, vía `requests`), OpenAI (`gpt-4o`), Gemini (API HTTP, `GEMINI_MODEL`), modo demostración (`simulado`) |
 | Dev | `pytest` ≥ 9, `ruff` ≥ 0.9, `xlrd` (lectura del `.xls` oficial en tests) |
 
 ---
@@ -114,7 +113,6 @@ src/agente_sgsst/
 │   └── data/        → copia estructurada del instrumento .xls (60 ítems, fuente única en runtime)
 ├── generation/      → prompts (desde docs/master_prompts.md) y cliente LLM
 ├── rendering/       → maquetación y exportación (.xlsx, .docx, .md de vista previa)
-├── integrations/    → servicios externos opcionales (Google Drive)
 ├── cli/             → interfaz de consola, ingesta y parser de RUT
 ├── generador.py     → orquestador: catálogo + generación + exportación
 └── main.py          → entrada CLI (`agente-sgsst`)
@@ -126,7 +124,7 @@ sistema_gestion/     → salida PHVA generada (NO versionada)
 scripts/             → utilidades de validación (demo)
 ```
 
-Regla de capas (Principio III): `domain/` no importa nada de `generation/`, `rendering/`, `integrations/` ni `cli/`.
+Regla de capas (Principio III): `domain/` no importa nada de `generation/`, `rendering/` ni `cli/`.
 Las rutas `data/contexto_empresa.json` y `sistema_gestion/` se resuelven en un solo módulo; la disposición multiempresa (etapa 2) se definirá en `SPEC-empresa.md`.
 
 ---

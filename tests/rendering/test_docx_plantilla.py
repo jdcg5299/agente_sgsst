@@ -3,9 +3,7 @@ import tempfile
 import zipfile
 from docx import Document
 from agente_sgsst.rendering.docx_plantilla import (
-    _parsear_tabla_html,
     generar_docx_desde_markdown,
-    generar_docx_ft_sst_002,
 )
 
 
@@ -37,13 +35,17 @@ def test_generar_docx_ft_sst_002():
             },
         }
 
-        success = generar_docx_ft_sst_002(md_path, docx_path, doc_info, contexto)
+        success = generar_docx_desde_markdown(
+            open(md_path, encoding="utf-8").read(), docx_path, doc_info, contexto
+        )
         assert success is True
         assert os.path.exists(docx_path)
         assert os.path.getsize(docx_path) > 0
 
 
 def test_parsear_tabla_html():
+    from agente_sgsst.rendering.tablas import parsear_tabla_html as _parsear_tabla_html
+
     filas = [
         "<table>",
         "  <tr><th>N°</th><th>Numeral</th></tr>",
@@ -77,7 +79,9 @@ def test_generar_docx_con_tabla_html():
             "responsable_sst": {"nombre": "Maria Gomez", "cc": "12345678"},
         }
 
-        success = generar_docx_ft_sst_002(md_path, docx_path, doc_info, contexto)
+        success = generar_docx_desde_markdown(
+            open(md_path, encoding="utf-8").read(), docx_path, doc_info, contexto
+        )
         assert success is True
 
         doc = Document(docx_path)

@@ -23,20 +23,20 @@ import re
 from pathlib import Path
 from typing import Any
 
-_PROYECTO_RAIZ = Path(__file__).resolve().parents[2]
+# src/agente_sgsst/generation/prompt_registry.py -> raíz del proyecto (parents[3]).
+_PROYECTO_RAIZ = Path(__file__).resolve().parents[3]
 
 
 def _resolver_master_prompts() -> Path:
     """Localiza `docs/master_prompts.md` de forma robusta a la ubicación del paquete.
 
-    Se busca, en orden: (1) junto al proyecto raíz si `docs/` está en el CWD,
-    (2) como recurso de datos del paquete (copia instalable), y (3) subiendo desde
-    el paquete hasta encontrar un directorio `docs/`.
+    Se busca, en orden: (1) `docs/` en el directorio de trabajo y (2) `docs/` en la raíz
+    del proyecto (instalación editable y Docker), para que la app arranque desde
+    cualquier carpeta. Se resuelve al crear el registro, no al importar el módulo.
     """
     candidatos = [
         Path.cwd() / "docs" / "master_prompts.md",
-        Path(__file__).parent / "data" / "master_prompts.md",
-        *_PROYECTO_RAIZ.glob("docs/master_prompts.md"),
+        _PROYECTO_RAIZ / "docs" / "master_prompts.md",
     ]
     for ruta in candidatos:
         if ruta.exists():
@@ -48,7 +48,6 @@ def _resolver_master_prompts() -> Path:
     )
 
 
-_MASTER_PROMPTS = _resolver_master_prompts()
 _PROMPT_GENERICO_KEY = "GENERICO"
 
 # Placeholders soportados (formato [PLACEHOLDER] y {PLACEHOLDER}).
@@ -109,7 +108,7 @@ class PromptRegistry:
     """Repositorio de prompts con carga única de master_prompts.md."""
 
     def __init__(self, ruta_master: Path | None = None):
-        self._ruta = ruta_master or _MASTER_PROMPTS
+        self._ruta = ruta_master or _resolver_master_prompts()
         self._registros = _parsear_master_prompts(self._ruta)
         if _PROMPT_GENERICO_KEY not in self._registros:
             raise ValueError(
@@ -209,36 +208,10 @@ _PROPOSITOS = {
     "informe": "Informe (objetivo, alcance, resultados y conclusiones)",
 }
 
-_COLUMNAS_EXCEL = {
-    "presupuesto": (
-        "N°, Rubro, Descripción, Justificación, Valor unitario, Cantidad, Valor total, "
-        "Fuente, Responsable, Periodicidad, Observaciones"
-    ),
-    "cronograma": (
-        "N°, Actividad, Objetivo, Meta, Responsable, Recursos, Inicio, Fin, "
-        "Periodicidad, Ene-Dic, Estado, Evidencia"
-    ),
-    "medicion": (
-        "N°, Indicador, Definición, Fórmula, Unidad, Meta, Frecuencia, Fuente, "
-        "Responsable, Resultado, % Cumplimiento, Observaciones"
-    ),
-    "registro": (
-        "N°, Fecha, Evento/Actividad, Descripción, Participantes, Responsable, "
-        "Resultado, Evidencia, Observaciones"
-    ),
-    "matriz": (
-        "N°, Categoría, Elemento/Requisito, Descripción, Aplicabilidad, Evaluación, "
-        "Nivel/Prioridad, Control/Acción, Responsable, Evidencia"
-    ),
-    "informe": (
-        "Sección, Contenido (objetivo, alcance, metodología, resultados, conclusiones, recomendaciones)"
-    ),
-}
-
 
 def _directriz_excel(estructura: str | None) -> tuple[str, str]:
+    from agente_sgsst.rendering.excel_documento import COLUMNAS_EXCEL
+
     clave = (estructura or "registro").strip().lower()
-    return (
-        _PROPOSITOS.get(clave, "Documento de registro"),
-        _COLUMNAS_EXCEL.get(clave, _COLUMNAS_EXCEL["registro"]),
-    )
+    columnas = COLUMNAS_EXCEL.get(clave, COLUMNAS_EXCEL["registro"])
+    return _PROPOSITOS.get(clave, "Documento de registro"), ", ".join(columnas)

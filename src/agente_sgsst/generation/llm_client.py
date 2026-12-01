@@ -42,7 +42,20 @@ class LLMClient:
         self.gemini_key = os.getenv("GEMINI_API_KEY", "")
 
         # Determinar proveedor automáticamente si no está especificado
-        default_provider = "groq" if self.groq_key else ("openai" if self.openai_key else "simulado")
+        # Sin LLM_PROVIDER se usa el proveedor cuya clave esté presente; sin ninguna clave,
+        # modo demostración (los documentos quedan marcados como no válidos, S-3).
+        default_provider = next(
+            (
+                nombre
+                for nombre, clave in (
+                    ("groq", self.groq_key),
+                    ("openai", self.openai_key),
+                    ("gemini", self.gemini_key),
+                )
+                if clave
+            ),
+            "simulado",
+        )
         self.provider = os.getenv("LLM_PROVIDER", default_provider).lower()
 
     def _simular(self, prompt, sistema):
@@ -146,15 +159,28 @@ class LLMClient:
             ) from e
 
     def _llamar_gemini(self, prompt, sistema):
+        """API REST de Gemini (sin la librería google-generativeai, descontinuada)."""
+        modelo = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+        payload = {
+            "systemInstruction": {"parts": [{"text": sistema}]},
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.3},
+        }
         try:
-            import google.generativeai as genai
-
-            genai.configure(api_key=self.gemini_key)
-            model = genai.GenerativeModel("gemini-1.5-pro")
-            response = model.generate_content(f"{sistema}\n\n{prompt}")
-            return response.text
-        except Exception as e:
+            response = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
+                headers={"x-goog-api-key": self.gemini_key, "Content-Type": "application/json"},
+                json=payload,
+                timeout=60,
+            )
+        except requests.exceptions.RequestException as e:
+            raise LLMCallError(f"Gemini no respondió ({type(e).__name__}). Intente nuevamente.") from e
+        if response.status_code != 200:
             raise LLMCallError(
-                f"Gemini devolvió un error y no se generó contenido: {e}. "
-                "Intente nuevamente en unos segundos o active el modo simulado."
-            ) from e
+                f"Gemini devolvió un error (HTTP {response.status_code}) y no se generó contenido. "
+                "Revise la clave GEMINI_API_KEY y el modelo GEMINI_MODEL."
+            )
+        try:
+            return response.json()["candidates"][0]["content"]["parts"][0]["text"]
+        except (KeyError, IndexError, ValueError) as e:
+            raise LLMCallError("Gemini respondió sin contenido.") from e

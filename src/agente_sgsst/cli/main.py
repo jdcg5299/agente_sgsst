@@ -11,16 +11,6 @@ from agente_sgsst.generador import (
 )
 
 
-def asegurar_estructura():
-    """Crea la estructura de carpetas PHVA si no existe."""
-    rutas.asegurar_estructura_phva()
-
-
-def cargar_o_crear_contexto():
-    """Carga el contexto o crea uno nuevo desde la plantilla."""
-    return cargar_contexto()
-
-
 def mostrar_menu():
     """Muestra el menú principal."""
     print("\n" + "=" * 60)
@@ -66,15 +56,12 @@ def menu_principal(contexto):
             doc_id = input("\nIngrese el ID del documento a generar (ej: 1.1.1 o INF-01): ").strip().upper()
             if doc_id:
                 try:
-                    exito = generar_documento_individual(contexto, doc_id)
+                    ruta = generar_documento_individual(contexto, doc_id)
                 except (ValueError, LLMCallError, DocumentoNoGeneradoError) as e:
                     print(f"No se pudo generar: {e}")
                     continue
-                if exito:
-                    guardar_contexto(contexto)
-                    print("\nDocumento generado exitosamente.")
-                else:
-                    print("Error al generar el documento.")
+                guardar_contexto(contexto)
+                print(f"\nDocumento generado: {ruta}")
             else:
                 print("ID no valido.")
 
@@ -109,8 +96,8 @@ def main():
     """Punto de entrada principal para el comando de terminal o script."""
     print("--- Motor del Agente SG-SST ---")
 
-    asegurar_estructura()
-    contexto = cargar_o_crear_contexto()
+    rutas.asegurar_estructura_phva()
+    contexto = cargar_contexto()
 
     # Ingesta interactiva solo si no hay datos
     if not contexto["empresa"]["razon_social"]:
@@ -119,9 +106,12 @@ def main():
 
     # Ejecutar diagnóstico inicial (Paso 1) si no existe
     if not contexto["estado_sistema"].get("capitulo_aplicable"):
-        contexto = generar_diagnostico_base(contexto)
-        guardar_contexto(contexto)
-        print("Paso 1 (Diagnóstico) completado.")
+        try:
+            contexto = generar_diagnostico_base(contexto)
+            guardar_contexto(contexto)
+            print("Paso 1 (Diagnóstico) completado.")
+        except (ValueError, DocumentoNoGeneradoError) as e:
+            print(f"No se pudo generar el diagnóstico: {e}")
 
     # Entrar al menú principal
     menu_principal(contexto)

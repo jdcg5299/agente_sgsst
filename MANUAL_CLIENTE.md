@@ -28,7 +28,7 @@ Para volver a arrancar la aplicación los siguientes días, solo repita el
 clic en `instalar_agente_sgsst.bat` (o use Docker Desktop).
 
 > Si el script no encuentra una clave de IA, la aplicación arranca en
-> **modo simulado** (contenido de ejemplo). Para generar documentos reales,
+> **modo demostración** (contenido de ejemplo, marcado "DEMOSTRACIÓN — documento no válido"). Para generar documentos reales,
 > cree su clave en la sección 5.
 
 ## 3. Dónde quedan los archivos
@@ -73,13 +73,14 @@ a una USB o a otra ubicación segura de la empresa. Son el corazón del sistema.
 3. Escriba su clave: `GROQ_API_KEY=su_clave_aqui` (sin comillas).
 4. Guarde, cierre y vuelva a ejecutar `instalar_agente_sgsst.bat`.
 
-Sin clave, la app sigue funcionando (modo simulado) para revisar el flujo.
+Sin clave, la app sigue funcionando en modo demostración para revisar el flujo; esos documentos dicen
+"DEMOSTRACIÓN — documento no válido" y no deben usarse.
 
 ## 6. Si algo no funciona
 
 - **No abre la página** → confirme que Docker Desktop está en ejecución y
   vuelva a ejecutar el `.bat`.
-- **Documentos con el aviso "Modo Simulación"** → el `.env` no tiene API key
+- **Documentos con el aviso "DEMOSTRACIÓN — documento no válido"** → el `.env` no tiene API key
   (sección 5); ese contenido es solo de demostración.
 - **No deja generar documentos** → complete los datos de la empresa
   (sección 1 de la app) y guarde las calificaciones del diagnóstico (sección 2).

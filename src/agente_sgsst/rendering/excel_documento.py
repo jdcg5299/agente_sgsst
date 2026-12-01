@@ -18,14 +18,15 @@ interprete como fórmula.
 
 from __future__ import annotations
 
-import re
-from datetime import datetime
 
 from openpyxl import Workbook
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-_INICIO_FORMULA = ("=", "+", "-", "@")
+from agente_sgsst.rendering.excel_comun import MARCO as _MARCO
+from agente_sgsst.rendering.excel_comun import fecha_de_hoy as _fecha_de_hoy
+from agente_sgsst.rendering.excel_comun import texto_seguro as _texto_seguro
+from agente_sgsst.rendering.tablas import leer_bloque
 
 _NEGRITA = Font(bold=True)
 _NEGRITA_TITULO = Font(bold=True, size=14)
@@ -34,10 +35,10 @@ _CENTRO = Alignment(horizontal="center", vertical="center", wrap_text=True)
 _IZQUIERDA = Alignment(horizontal="left", vertical="center", wrap_text=True)
 _ARRIBA = Alignment(horizontal="left", vertical="top", wrap_text=True)
 _GRIS = PatternFill(start_color="D9E1F2", end_color="D9E1F2", fill_type="solid")
-_MARCO = Border(*[Side(style="thin")])
 
 # Encabezados de la hoja de trabajo por propósito del entregable.
-_COLUMNAS = {
+# Fuente única de columnas: la hoja de trabajo y la directriz [EXCEL] del prompt.
+COLUMNAS_EXCEL = {
     "presupuesto": (
         "N°",
         "Rubro",
@@ -131,18 +132,6 @@ _TITULOS_PROPOSITO = {
 _ANCHO_DEFECTO = 18
 
 
-def _texto_seguro(valor) -> str:
-    """Neutraliza texto que Excel leería como fórmula."""
-    texto = str(valor if valor is not None else "")
-    if texto.startswith(_INICIO_FORMULA):
-        return f"'{texto}"
-    return texto
-
-
-def _fecha_de_hoy() -> str:
-    return datetime.now().strftime("%d/%m/%Y")
-
-
 def _estilo_encabezado(ws, fila: int, ncols: int) -> None:
     for col in range(1, ncols + 1):
         celda = ws.cell(row=fila, column=col)
@@ -160,35 +149,6 @@ def _estilo_fila(ws, fila: int, ncols: int) -> None:
 def _ajustar_anchos(ws, ncols: int) -> None:
     for col in range(1, ncols + 1):
         ws.column_dimensions[get_column_letter(col)].width = _ANCHO_DEFECTO
-
-
-def _parsear_tabla_md(filas: list[str]) -> list[list[str]]:
-    tabla = []
-    for f in filas:
-        f_str = f.strip()
-        if f_str.startswith("|"):
-            f_str = f_str[1:]
-        if f_str.endswith("|"):
-            f_str = f_str[:-1]
-        celdas = [c.strip() for c in f_str.split("|")]
-        if celdas and all(c.startswith("-") and c.endswith("-") for c in celdas if c):
-            continue
-        tabla.append(celdas)
-    return [t for t in tabla if t and any(t)]
-
-
-def _parsear_tabla_html(filas: list[str]) -> list[list[str]]:
-    tabla = []
-    for f in filas:
-        f_str = f.strip()
-        if "<tr>" not in f_str:
-            continue
-        celdas = [
-            re.sub(r"<[^>]+>", "", c).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", f_str, re.S)
-        ]
-        if celdas:
-            tabla.append(celdas)
-    return tabla
 
 
 def _es_titulo(linea: str) -> bool:
@@ -251,7 +211,7 @@ def _hoja_portada(wb, doc_info, contexto) -> None:
 
 def _hoja_trabajo(wb, doc_info) -> None:
     estructura = doc_info.get("estructura") or "registro"
-    columnas = _COLUMNAS.get(estructura, _COLUMNAS["registro"])
+    columnas = COLUMNAS_EXCEL.get(estructura, COLUMNAS_EXCEL["registro"])
     titulo = _TITULOS_PROPOSITO.get(estructura, "Registro")
 
     ws = wb.create_sheet(titulo)
@@ -282,25 +242,10 @@ def _hoja_contenido(wb, markdown_text: str) -> None:
             n += 1
             continue
 
-        if linea.startswith("<table>") or linea.startswith("<tr>") or linea.startswith("<table"):
-            filas_html = []
-            while n < len(lines) and not lines[n].strip().endswith("</table>"):
-                filas_html.append(lines[n])
-                n += 1
-            if n < len(lines):
-                filas_html.append(lines[n])
-                n += 1
-            matriz = _parsear_tabla_html(filas_html)
+        matriz, siguiente = leer_bloque(lines, n)
+        if matriz is not None:
             fila = _volcar_matriz(ws, fila, matriz)
-            continue
-
-        if linea.startswith("|") or linea.endswith("|"):
-            filas = []
-            while n < len(lines) and (lines[n].strip().startswith("|") or lines[n].strip().endswith("|")):
-                filas.append(lines[n])
-                n += 1
-            matriz = _parsear_tabla_md(filas)
-            fila = _volcar_matriz(ws, fila, matriz)
+            n = siguiente
             continue
 
         if _es_titulo(linea):

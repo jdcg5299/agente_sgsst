@@ -13,6 +13,8 @@ from docx import Document
 from docx.shared import Cm, Pt
 from docx.enum.table import WD_TABLE_ALIGNMENT
 
+from agente_sgsst.rendering.tablas import leer_bloque
+
 _PLANTILLA_PATH = os.path.join(
     os.path.dirname(__file__),
     "..",
@@ -121,40 +123,6 @@ def _llenar_encabezado_y_pie(section, doc_info, empresa, responsable_sst, fecha_
             print(f"Aviso: No se pudo insertar logo en encabezado: {e}")
 
 
-def _parsear_tabla_md(filas):
-    """Parsea filas Markdown | col | col | en matriz limpia."""
-    tabla = []
-    for f in filas:
-        f_str = f.strip()
-        if f_str.startswith("|"):
-            f_str = f_str[1:]
-        if f_str.endswith("|"):
-            f_str = f_str[:-1]
-        celdas = [c.strip() for c in f_str.split("|")]
-        # Ignorar línea separadora |---|---|
-        if celdas and all(c.startswith("-") and c.endswith("-") for c in celdas if c):
-            continue
-        tabla.append(celdas)
-    return [t for t in tabla if t and any(t)]
-
-
-def _parsear_tabla_html(filas):
-    """Parsea una tabla HTML plana (<tr><td>) a matriz limpia [][str]."""
-    import re
-
-    tabla = []
-    for f in filas:
-        f_str = f.strip()
-        if "<tr>" not in f_str:
-            continue
-        celdas = [
-            re.sub(r"<[^>]+>", "", c).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", f_str, re.S)
-        ]
-        if celdas:
-            tabla.append(celdas)
-    return tabla
-
-
 def _agregar_tabla_word(doc, matriz):
     """Inserta una matriz como tabla Word con borde y Times New Roman."""
     if not matriz:
@@ -211,9 +179,12 @@ def generar_docx_desde_markdown(markdown_text, docx_path, doc_info, contexto):
                 n += 1
                 continue
 
-            # Ignorar cabeceras Markdown que ya están en el encabezado formal Word
-            if "SISTEMA DE GESTIÓN" in linea.upper() or "FT-SST-" in linea or "ESTÁNDAR RES" in linea:
-                n += 1
+            # La cabecera FT-SST-002 viene de la plantilla; el texto no trae una copia en
+            # Markdown, así que no se descarta ninguna línea por su contenido.
+            matriz, siguiente = leer_bloque(lines, n)
+            if matriz is not None:
+                _agregar_tabla_word(doc, matriz)
+                n = siguiente
                 continue
 
             if linea.startswith("# "):
@@ -239,31 +210,6 @@ def generar_docx_desde_markdown(markdown_text, docx_path, doc_info, contexto):
                 run = p.add_run(f"• {linea[2:].strip()}")
                 run.font.name = "Times New Roman"
                 run.font.size = Pt(12)
-            elif linea.startswith("<table>") or linea.startswith("<tr>") or linea.startswith("<table"):
-                filas_html = []
-                while n < len(lines) and not lines[n].strip().endswith("</table>"):
-                    filas_html.append(lines[n])
-                    n += 1
-                if n < len(lines):
-                    filas_html.append(lines[n])
-                    n += 1
-                matriz = _parsear_tabla_html(filas_html)
-                _agregar_tabla_word(doc, matriz)
-                continue
-            elif linea.startswith("|") or linea.endswith("|"):
-                # Agrupar filas de tabla
-                filas = []
-                while n < len(lines) and (lines[n].strip().startswith("|") or lines[n].strip().endswith("|")):
-                    filas.append(lines[n])
-                    n += 1
-                matriz = _parsear_tabla_md(filas)
-                # Omitir el bloque de encabezado institucional (ya está en el header formal Word)
-                bloque = "\n".join(filas).upper()
-                if "ESTÁNDAR RES" in bloque or "SISTEMA DE GESTIÓN" in bloque or "FT-SST-" in bloque:
-                    continue
-                if matriz:
-                    _agregar_tabla_word(doc, matriz)
-                continue
             else:
                 p = doc.add_paragraph(linea)
                 for r in p.runs:
@@ -279,13 +225,3 @@ def generar_docx_desde_markdown(markdown_text, docx_path, doc_info, contexto):
     except Exception as e:
         print(f"Error generando docx con plantilla: {str(e)}")
         return False
-
-
-def generar_docx_ft_sst_002(md_path, docx_path, doc_info, contexto):
-    """
-    Genera un archivo Word (.docx) a partir de un archivo `.md` existente,
-    conservando la compatibilidad con el flujo histórico.
-    """
-    with open(md_path, "r", encoding="utf-8") as f:
-        markdown_text = f.read()
-    return generar_docx_desde_markdown(markdown_text, docx_path, doc_info, contexto)
