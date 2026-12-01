@@ -305,4 +305,4 @@ Los hallazgos 5.1–5.29 de [`docs/CONSTITUTION.md` §5](docs/CONSTITUTION.md) e
 
 ## Licencia
 
-Proyecto privado — uso interno. Autor: **Julian Correa** (`juliancorrea1630@gmail.com`).
+Proyecto privado — uso interno. Autor: **Julian Correa**.
