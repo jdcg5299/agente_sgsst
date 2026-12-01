@@ -46,7 +46,7 @@
 
 ## Fase 3 — Catálogo desde el `.xls` (5.18, 5.23, CE-4, CE-5, CE-6)
 
-- [ ] **3.1** 🛑 **Punto de control.** Generar `tasks/catalogo_propuesto.md` con los 60 numerales: numeral, ítem del `.xls`, nombre propuesto, tipo (Word/Excel), carpeta PHVA, código FT-SST y capítulos donde aplica.
+- [x] **3.1** 🛑 **Punto de control.** Generar `tasks/catalogo_propuesto.md` con los 60 numerales: numeral, ítem del `.xls`, nombre propuesto, tipo (Word/Excel), carpeta PHVA, código FT-SST y capítulos donde aplica.
   - Aceptación: **usted aprueba la tabla**. S-8 decidido: D-060 se fusiona con 2.3.1; D-058 y D-059 quedan como complementarios.
 - [ ] **3.2** Test de fidelidad: el catálogo tiene 60 entradas; el tipo coincide con la columna L del `.xls` (vacía equivale a Word).
   - Archivos: `tests/domain/test_catalogo_entregables.py`.
