@@ -4,7 +4,7 @@
 
 Este manual explica cómo instalar y usar el Agente SG-SST en el computador de
 la empresa. No se requiere conexión a internet permanente, excepto cuando se
-generan documentos con IA (API key) o se sincroniza Google Drive.
+generan documentos con IA (API key).
 
 ---
 
@@ -41,22 +41,28 @@ clic en `instalar_agente_sgsst.bat` (o use Docker Desktop).
 | `.env` | Su clave de IA (no debe compartirse) |
 
 **Respaldos:** copie periódicamente las carpetas `data` y `sistema_gestion`
-a una USB o al Google Drive de la empresa. Son el corazón del sistema.
+a una USB o a otra ubicación segura de la empresa. Son el corazón del sistema.
 
-## 4. Uso de la aplicación (4 secciones)
+## 4. Uso de la aplicación (3 secciones)
 
-1. **Configuración de Empresa** — cargo el logo, los datos legales, la clase
-   de riesgo ARL (I–V) y el número de trabajadores. La aplicación clasifica
-   automáticamente el capítulo aplicable del Decreto 1072.
+1. **Configuración de Empresa** — cargue el logo, los datos legales, la clase
+   de riesgo ARL (I a V) y el número de trabajadores. Con eso la app determina
+   automáticamente el capítulo aplicable de la Resolución 0312 de 2019
+   (I: 7 estándares, II: 21, III: 60).
 2. **Diagnóstico Inicial (FT-SST-001)** — se marcan los ítems aplicables como
    **C** (cumple), **NC** (no cumple) o **NA** (no aplica; exige justificación).
-   Al calcular, se obtiene el puntaje y el archivo **Excel** oficial (11 columnas,
-   Res. 0312) se puede descargar con un clic.
-3. **Generación de Documentos** — genera todos los documentos del SG-SST o uno
-   individual. Cada documento sale en formato **FT-SST-002** (Word `.docx`, con
-   el logo y la tabla de control).
-4. **Google Drive** — sube la estructura PHVA generada a Google Drive
-   (requiere credenciales, sección 6).
+   Al calcular, se obtiene el puntaje y el archivo **Excel** oficial (Res. 0312)
+   se puede descargar con un clic. **Este paso es obligatorio antes de generar
+   documentos:** el informe de evaluación inicial (2.3.1) y los informes de
+   gestión y de rendición de cuentas toman sus puntajes de estas calificaciones.
+3. **Generación de Documentos** — genera todos los documentos del capítulo o
+   uno individual. Hay un documento por cada numeral de la Resolución 0312
+   (60 en total, más 2 informes complementarios), en **Word** o **Excel** según
+   el instrumento oficial, con el diseño FT-SST-002 y los datos de su empresa.
+   Cada documento se elige por su numeral (por ejemplo, `4.2.5`).
+   - Capítulo I: 10 documentos · Capítulo II: 24 · Capítulo III: 62.
+   - Los campos de firma sin dato quedan en blanco para diligenciarlos a mano.
+   - Si la IA falla, **no se genera el documento** y se muestra el motivo.
 
 ## 5. Conectar su propia clave de IA (opcional, recomendado)
 
@@ -69,37 +75,14 @@ a una USB o al Google Drive de la empresa. Son el corazón del sistema.
 
 Sin clave, la app sigue funcionando (modo simulado) para revisar el flujo.
 
-## 6. Google Drive (opcional)
-
-En esta instalación (Docker) la app **no puede autorizar Google Drive por sí
-misma**: la autorización de Google abre el navegador y espera la respuesta en el
-mismo equipo donde corre la app, y eso no es posible dentro del contenedor. Por
-eso, en la sección 4 de la web el botón **Sincronizar** aparece deshabilitado
-con una explicación. La app nunca muestra una sincronización como completada si
-no subió los archivos.
-
-Opciones para respaldar en Drive:
-
-1. **Recomendada: Google Drive para escritorio.** Instale la aplicación oficial
-   de Google Drive en este equipo y agregue la carpeta `sistema_gestion` como
-   carpeta sincronizada. Todo documento que genere la app se sube solo, sin
-   configurar credenciales.
-2. **Sincronización desde la app (soporte técnico).** El implementador coloca en
-   la carpeta de la aplicación el archivo **`credentials.json`** (credenciales
-   OAuth del proyecto Google Cloud de su empresa) y un **`token.pickle`**
-   autorizado una sola vez, con la cuenta de Google de la empresa, desde un equipo con Python
-   (`uv run python -m agente_sgsst.main`, opción 6). Con ese token la app sí
-   sincroniza dentro de Docker y lo renueva sola.
-
-## 7. Si algo no funciona
+## 6. Si algo no funciona
 
 - **No abre la página** → confirme que Docker Desktop está en ejecución y
   vuelva a ejecutar el `.bat`.
 - **Documentos con el aviso "Modo Simulación"** → el `.env` no tiene API key
   (sección 5); ese contenido es solo de demostración.
-- **El botón de Google Drive está deshabilitado** → es lo esperado en la
-  instalación Docker sin `token.pickle`; lea el aviso de la sección 4 y la
-  sección 6 de este manual.
+- **No deja generar documentos** → complete los datos de la empresa
+  (sección 1 de la app) y guarde las calificaciones del diagnóstico (sección 2).
 - **La generación se detiene con un error de la IA** → la app no entrega
   documentos de relleno: revise la clave del `.env` (sección 5) o espere unos
   minutos si el mensaje habla de límite de uso.

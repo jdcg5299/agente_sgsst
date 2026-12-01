@@ -2,7 +2,7 @@
 Tests del generador Excel del diagnóstico FT-SST-001 (entrega oficial .xlsx).
 
 El diagnóstico se entrega en Excel replicando el instrumento oficial
-(`docs/Diagnostico Resolucion 0312 de 2019 - 2026.xls`, hoja "Diagnostico
+(`docs/Diagnostico Resolucion 0312 de 2019.xls`, hoja "Diagnostico
 inicial"): 11 columnas — Ciclo | Numeral | Ítem | Criterio | Modo de verificación
 | Valor del ítem del estándar | Peso porcentual | Puntaje Posible (Cumple
 totalmente / No cumple / No aplica) | Calificación de la empresa — con la

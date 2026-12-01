@@ -1,5 +1,5 @@
 {
-  "_fuente": "Instrumento oficial 'Diagnostico Resolucion 0312 de 2019 - 2026.xls' (docs/), hoja 'Diagnostico inicial'. Anexo 1, Art. 27 de la Resolución 0312 de 2019.",
+  "_fuente": "Instrumento oficial 'Diagnostico Resolucion 0312 de 2019.xls' (docs/), hoja 'Diagnostico inicial'. Anexo 1, Art. 27 de la Resolución 0312 de 2019.",
   "_nota": "Tabla de 60 ítems (Art. 27) que se usa para TODOS los capítulos. Para empresas de menos de 50 trabajadores con riesgo I, II o III (Capítulo I y II), los ítems no aplicables se otorgan automáticamente con el porcentaje máximo en la columna 'No Aplica' (Art. 27, parágrafo 2). Capítulo III exige evaluar los 60 ítems.",
   "_total_esperado": 1.0,
   "items": [
