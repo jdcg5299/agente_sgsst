@@ -128,7 +128,10 @@ def _encabezado_documento(ws, empresa, capitulo, porcentaje, nivel) -> None:
     ws.cell(
         row=3,
         column=1,
-        value=(f"EMPRESA: {_texto_seguro(empresa['razon_social'])}  (NIT {_texto_seguro(empresa['nit'])})"),
+        value=(
+            f"EMPRESA: {_texto_seguro(empresa['razon_social'])}  "
+            f"(NIT {_texto_seguro(empresa.get('nit') or 'sin registrar')})"
+        ),
     )
     _fusionar(ws, 3, 8, NCOLUMNAS)
     ws.cell(row=3, column=8, value=f"FECHA: {_fecha_de_hoy()}")

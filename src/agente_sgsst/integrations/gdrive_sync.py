@@ -1,5 +1,10 @@
 """
-Sincronizador avanzado con Google Drive (OAuth 2.0).
+Sincronizador con Google Drive (OAuth 2.0) — INACTIVO en la etapa 1.
+
+Decisión del dueño del proyecto (2026-11-30): Drive no está desarrollado ni validado, por
+lo que no se expone en la web, el CLI, Docker ni la documentación del cliente. El módulo se
+conserva (con sus tests) como base para cuando se especifique; ver hallazgo 5.27.
+
 Replica la estructura jerárquica PHVA (Planear, Hacer, Verificar, Actuar)
 y evita re-subir archivos ya existentes.
 """

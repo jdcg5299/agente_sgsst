@@ -13,7 +13,5 @@ services:
       - ./sistema_gestion:/app/sistema_gestion
       - ./data:/app/data
       - ./.env:/app/.env:ro
-      - ./credentials.json:/app/credentials.json
-      - ./token.pickle:/app/token.pickle
     stdin_open: true
     tty: true
