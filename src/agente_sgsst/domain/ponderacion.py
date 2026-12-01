@@ -51,7 +51,7 @@ class ItemPonderado:
     """Ítem/criterio del estándar mínimo, con su ponderación oficial (Anexo 1).
 
     `descripcion`, `criterio` y `modo_verificacion` son las tres columnas de texto
-    del instrumento oficial de diagnóstico (docs/…-2026.xls): qué se exige, con
+    del instrumento oficial de diagnóstico (docs/Diagnostico Resolucion 0312 de 2019.xls): qué se exige, con
     qué criterio se cumple y cómo se verifica. Sin `criterio` ni
     `modo_verificacion` el diagnóstico entregado no es auditable.
     """

@@ -2,7 +2,7 @@
 Tests del generador Excel del diagnóstico FT-SST-001 (entrega oficial .xlsx).
 
 El diagnóstico se entrega en Excel replicando el instrumento oficial
-(`docs/Diagnostico Resolucion 0312 de 2019 - 2026.xls`, hoja "Diagnostico
+(`docs/Diagnostico Resolucion 0312 de 2019.xls`, hoja "Diagnostico
 inicial"): 11 columnas — Ciclo | Numeral | Ítem | Criterio | Modo de verificación
 | Valor del ítem del estándar | Peso porcentual | Puntaje Posible (Cumple
 totalmente / No cumple / No aplica) | Calificación de la empresa — con la
@@ -351,3 +351,12 @@ class TestDatosDeEmpresaNoEjecutables:
     def test_un_nombre_normal_no_se_altera(self, tmp_path):
         ws = _generar(tmp_path, _respuestas_aplicables())
         assert "ALEXA S.A.S." in str(ws["A3"].value)
+
+
+def test_empresa_sin_nit_no_rompe_el_excel(tmp_path):
+    """Un contexto creado por el CLI puede no tener NIT; el diagnóstico igual se genera."""
+    from agente_sgsst.rendering.excel_diagnostico import generar_excel_diagnostico
+
+    salida = tmp_path / "diag.xlsx"
+    generar_excel_diagnostico("Capítulo I", None, {"razon_social": "Ficticia SAS"}, str(salida))
+    assert salida.exists()

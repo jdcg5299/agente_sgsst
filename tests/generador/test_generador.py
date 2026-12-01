@@ -1,66 +1,66 @@
-"""Tests del catálogo documental (hallazgos 5.10 y 5.11)."""
+"""Tests del catálogo expuesto por el generador (hallazgos 5.10, 5.11 y 5.18).
+
+La fidelidad del catálogo contra el `.xls` oficial vive en
+`tests/domain/test_catalogo_entregables.py`; aquí se verifica la vista que usan web y CLI.
+"""
 
 from __future__ import annotations
 
-from agente_sgsst.generador import (
-    cargar_catalogo,
-    _codigo_formato,
-    _numeral_documento,
-    documentos_aplicables_por_capitulo,
-)
+from agente_sgsst.generador import cargar_catalogo, documentos_aplicables_por_capitulo
 
 
-class TestCatalogoNormalizado:
-    def test_catalogo_tiene_60_documentos(self):
+class TestCatalogoDelGenerador:
+    def test_60_numerales_mas_2_complementarios(self):
         catalogo = cargar_catalogo()
-        assert len(catalogo) == 60
+        assert len(catalogo) == 62
+        assert list(catalogo)[0] == "1.1.1"
+        assert list(catalogo)[-2:] == ["INF-01", "INF-02"]
 
-    def test_identificadores_estandar(self):
+    def test_forma_de_cada_documento(self):
+        info = cargar_catalogo()["4.2.5"]
+        assert info["estandar"] == "4.2.5"
+        assert info["tipo"] == "Excel"
+        assert info["codigo"] == "FT-SST-049"
+        assert info["carpeta"] == "02_HACER/2.4_Operacion_Seguridad"
+        assert info["usa_resultados"] is False
+
+    def test_informes_con_resultados_del_motor(self):
         catalogo = cargar_catalogo()
-        for doc_id in ("D-001", "D-014", "D-036", "D-060"):
-            assert doc_id in catalogo
+        assert catalogo["2.3.1"]["usa_resultados"] is True
+        assert catalogo["INF-01"]["estandar"] == "N/A"
 
-    def test_codigo_ft_sst_normalizado(self):
-        assert _codigo_formato("D-001") == "FT-SST-002"  # Acta del Responsable
-        assert _codigo_formato("D-014") == "FT-SST-001"  # Diagnóstico inicial
-        assert _codigo_formato("D-012") == "FT-SST-012"
-        assert _codigo_formato("D-036") == "FT-SST-036"
-        assert _codigo_formato("D-060") == "FT-SST-060"
-
-    def test_numeral_desde_estandar_compuesto(self):
-        assert _numeral_documento({"estandar": "3.3.1 - 3.3.6"}) == "3.3.1"
-        assert _numeral_documento({"estandar": "4.1.1"}) == "4.1.1"
-        assert _numeral_documento({"estandar": "N/A"}) is None
+    def test_no_quedan_claves_d_0xx(self):
+        assert not any(clave.startswith("D-") for clave in cargar_catalogo())
 
 
 class TestFiltradoPorCapitulo:
-    def test_capitulo_i_solo_los_7_estandares(self):
-        # Res. 0312 Cap I (Art. 3): 7 estándares mínimos + siempre diagnóstico/informes.
-        # Mapeados a los numerales oficiales de la Tabla de Valores: 1.1.1 (responsable),
-        # 1.1.4 (afiliación SS), 1.2.1 (capacitación), 2.4.1 (plan anual), 3.1.4
-        # (evaluaciones médicas), 4.1.1 (identificación de peligros), 4.2.1 (medidas).
-        aplicables = set(documentos_aplicables_por_capitulo("Capítulo I"))
-        assert aplicables == {
-            "D-001",  # 1.1.1 Responsable SG-SST
-            "D-004",  # 1.1.4 Afiliación SS
-            "D-009",  # 1.2.1 Capacitación
-            "D-015",  # 2.4.1 Plan Anual de Trabajo
-            "D-026",  # 3.1.4 Evaluaciones médicas ocupacionales
-            "D-036",  # 4.1.1 Identificación de peligros (IPARV)
-            "D-040",  # 4.2.1 Medidas de prevención y control
-            "D-014",  # Diagnóstico (siempre)
-            "D-058",
-            "D-059",
-            "D-060",  # Informes ejecutivos (siempre)
+    def test_capitulo_i(self):
+        assert set(documentos_aplicables_por_capitulo("Capítulo I")) == {
+            "1.1.1",
+            "1.1.4",
+            "1.2.1",
+            "2.4.1",
+            "3.1.4",
+            "4.1.1",
+            "4.2.1",
+            "2.3.1",
+            "INF-01",
+            "INF-02",
         }
 
     def test_capitulo_iii_genera_el_catalogo_completo(self):
-        catalogo = cargar_catalogo()
-        aplicables = set(documentos_aplicables_por_capitulo("Capítulo III"))
-        assert aplicables == set(catalogo.keys())
+        assert set(documentos_aplicables_por_capitulo("Capítulo III")) == set(cargar_catalogo())
 
-    def test_todo_documento_cumple_el_estandar_o_es_informe(self):
-        catalogo = cargar_catalogo()
-        for doc_id, info in catalogo.items():
-            numeral = _numeral_documento(info)
-            assert numeral is not None or doc_id in {"D-058", "D-059", "D-060"}, doc_id
+
+def test_generar_sin_datos_de_empresa_no_usa_capitulo_por_defecto():
+    """Hallazgo 5.21 / CE-12: sin trabajadores ni riesgo válidos no se genera nada."""
+    import pytest
+
+    from agente_sgsst.generador import generar_documentos_por_capitulo
+
+    contexto = {
+        "empresa": {"razon_social": "X", "total_trabajadores": 0, "clase_riesgo_arl": ""},
+        "estado_sistema": {"capitulo_aplicable": "", "documentos_generados": []},
+    }
+    with pytest.raises(ValueError, match="Configure"):
+        generar_documentos_por_capitulo(contexto)

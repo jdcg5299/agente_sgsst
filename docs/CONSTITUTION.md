@@ -51,50 +51,29 @@ Ningún componente determinista (`clasificacion.py`, el futuro motor de ponderac
 
 ## 4. Arquitectura de software — adoptando `src/` como raíz real
 
+> Árbol vigente al 2026-11-30 (el plan de reorganización original de esta sección ya se ejecutó).
+
 ```
 Agente_SGSST/
-├── CONSTITUTION.md
-├── .env                          # NO versionado (ver Principio X)
-├── .gitignore                    # DEBE excluir .env, credentials.json, token.pickle, data/contexto_empresa.json
-├── docs/
-│   └── normativo/                 # los 5 documentos fuente + FT-SST-002 de referencia (solo lectura)
-├── data/
-│   ├── contexto_empresa_template.json
-│   └── contexto_empresa.json      # generado en runtime, NO versionado (contiene NIT/datos reales)
-├── sistema_gestion/                # salida generada, NO versionada
-├── src/
-│   ├── __init__.py
-│   ├── domain/                    # NUEVO — lógica pura, sin LLM, 100% testeada
-│   │   ├── __init__.py
-│   │   ├── clasificacion.py       # MOVER Y CORREGIR aquí (ver backlog 5.1, 5.2)
-│   │   ├── ponderacion.py         # NUEVO — motor de cálculo real (diagnostico.py hoy no calcula nada)
-│   │   └── data/
-│   │       └── estandares_0312_capitulo_iii.json   # tabla de 60 ítems en JSON, no parseada en runtime desde .md
-│   ├── generation/
-│   │   ├── __init__.py
-│   │   ├── prompt_registry.py     # NUEVO — carga master_prompts.md, resuelve prompt específico o GENERICO
-│   │   └── llm_client.py          # MOVER (ver backlog 5.7 sobre manejo de errores)
-│   ├── rendering/
-│   │   ├── __init__.py
-│   │   ├── maquetador.py          # MOVER Y CORREGIR aquí (ver backlog 5.8, 5.9 — fecha fija, logo ausente)
-│   │   ├── converter.py           # MOVER Y CORREGIR aquí (ver backlog 5.6 — tablas markdown mal convertidas)
-│   │   └── diagnostico.py         # MOVER Y REESCRIBIR — hoy solo maqueta, no calcula (backlog 5.3, 5.4)
-│   ├── generador.py                # ORQUESTADOR — MOVER Y CORREGIR (backlog 5.5, 5.10, 5.11)
-│   ├── integrations/
-│   │   ├── __init__.py
-│   │   └── gdrive_sync.py          # MOVER — es una integración externa opcional, no core (backlog 5.12)
-│   └── cli/
-│       ├── __init__.py
-│       ├── main.py                 # MOVER Y CORREGIR (backlog 5.13 — bug de menú "Salir"/opción 6)
-│       └── ingesta.py              # MOVER Y AMPLIAR (backlog 5.14 — falta logo, falta OCR de RUT)
-├── tests/
-│   ├── domain/
-│   │   ├── test_clasificacion.py   # OBLIGATORIO antes de tocar generador.py — no existe hoy
-│   │   └── test_ponderacion.py     # OBLIGATORIO — no existe hoy
-│   └── rendering/
-│       └── test_converter.py       # cubrir el fallback python-docx (backlog 5.6)
-├── Dockerfile
-└── docker-compose.yml
+├── SPEC.md, tasks/               # especificación, plan, tareas y catálogo aprobado
+├── app.py                        # web Streamlit (canal principal)
+├── docs/                         # instrumento .xls oficial, CONSTITUTION, master_prompts, plantilla FT-SST-002 (solo lectura)
+├── data/                         # plantilla de contexto (versionada) + contexto real (NO versionado)
+├── sistema_gestion/              # salida PHVA (NO versionada)
+├── scripts/                      # demo del diagnóstico, limpieza de la plantilla
+├── src/agente_sgsst/
+│   ├── rutas.py                  # único punto de rutas (etapa 2: varias empresas)
+│   ├── contexto.py               # persistencia de la empresa, riesgo ARL canónico, capítulo
+│   ├── generador.py              # orquestador
+│   ├── main.py                   # entry point; delega en cli/main.py
+│   ├── domain/                   # clasificacion, ponderacion, catalogo + data/*.json
+│   ├── generation/               # prompt_registry, llm_client
+│   ├── rendering/                # docx_plantilla, excel_documento, excel_diagnostico, diagnostico,
+│   │                             # resultados_diagnostico, maquetador, converter
+│   ├── integrations/             # gdrive_sync (INACTIVO en la etapa 1, hallazgo 5.27)
+│   └── cli/                      # main, ingesta, rut
+├── tests/                        # domain, generation, rendering, generador, empresa, cli, interfaz, integrations
+├── Dockerfile, docker-compose.yml, instalar_agente_sgsst.bat, MANUAL_CLIENTE.md
 ```
 
 **Por qué esta reorganización y no otra**: el código actual mezcla en un solo nivel (`src/*.py`) lógica de negocio pura (`clasificacion.py`), generación asistida por LLM (`generador.py`, `llm_client.py`), maquetación/exportación (`maquetador.py`, `converter.py`), integración externa (`gdrive_sync.py`) e interfaz de usuario (`main.py`, `ingesta.py`). Esta mezcla es exactamente lo que permitió que el bug de `get_applicable_items` pasara inadvertido: nadie puede testear `clasificacion.py` de forma aislada porque nada en el repo tiene tests. Separar en subpaquetes no es estética — es lo que hace posible escribir `tests/domain/test_clasificacion.py` sin necesitar un LLM, un archivo `.env` o Google Drive para correrlo.
@@ -145,6 +124,26 @@ Prioridad: **P0** bloquea uso en producción · **P1** corregir antes de escalar
 | 5.9 | ✅ Resuelto (2026-09-13) | `ingesta.py` captura el logo (PNG/JPG) en `empresa['logo']`; `maquetador.py` lo incrusta como `![Logo](ruta)`; `converter.py` lo inserta como imagen real en la celda del encabezado (tests en `tests/rendering/`) |
 | 5.10 | ✅ Resuelto (2026-09-13) | Catálogo completo con los 60 documentos desde `docs/catalogo_documental.md`; códigos `FT-SST-XXX` normalizados (FT-SST-001 Diagnóstico, FT-SST-002 Acta del Responsable) |
 | 5.11 | ✅ Resuelto (2026-09-13) | `documentos_aplicables_por_capitulo()` filtra estricto por capítulo (Cap I=11, Cap II=25, Cap III=60) usando `get_applicable_items()`; siempre incluye Diagnóstico e informes ejecutivos |
+
+### Hallazgos 5.18–5.29 — auditoría de retrofit (2026-11-30)
+
+> Detalle, evidencia y criterios de éxito en `SPEC.md` §9–§10; tareas en `tasks/todo.md`.
+> Prioridades reinterpretadas para la etapa 1 (instalación del cliente, una empresa).
+
+| # | Prioridad | Módulo | Hallazgo | Corrección acordada | Criterio | Estado |
+|---|:---:|---|---|---|---|---|
+| 5.18 | **P0** | `catalogo` | El catálogo (`generador.py`, `docs/catalogo_documental.md`) no sigue el `.xls` oficial desde 3.1.1: nombres corridos respecto a los numerales, numerales inexistentes (4.2.7–4.2.10, 5.1.3, 5.1.4) y numerales sin documento (3.3.2–3.3.6, 7.1.x). Reabre 5.10. | Catálogo de 60 entregables derivado del `.xls`, con clave = numeral; tipo Excel según columna L, Word en el resto. | CE-4, CE-6 | ✅ Resuelto (2026-11-30) |
+| 5.19 | **P0** | `documentos` | `plantilla_ft_sst_002.docx` conserva datos de personas reales que el código usa como anclas; el acta original con datos personales sigue versionada. | Plantilla con campos en blanco marcados `{{campo}}`; acta fuera de git. | CE-7 | ✅ Resuelto (2026-11-30); historial reescrito y forzado en GitHub; falta que el soporte de GitHub purgue los commits huérfanos |
+| 5.20 | P1 | `empresa` | Web guarda riesgo ARL como entero y CLI como romano; `int("III")` rompe la web. Reabre 5.13. | Romano canónico al guardar; lectura tolerante. | CE-11 | ✅ Resuelto (2026-11-30) |
+| 5.21 | P1 | `interfaz` | Capítulo por defecto silencioso `"Capítulo I"` en `generador.py` y `app.py`. | Fallar con mensaje (Principio XI). | CE-12 | ✅ Resuelto (2026-11-30) |
+| 5.22 | P1 | `generacion` | Si el LLM falla se entrega texto simulado como documento generado. | Error visible, sin archivo. | CE-8 | ✅ Resuelto (2026-11-30) |
+| 5.23 | P1 | `catalogo` | D-014/D-060 piden a la IA redactar el diagnóstico (puede inventar puntajes); D-058–D-060 sin numeral. | 2.3.1 en Word con puntajes del motor (calificaciones de la app); D-060 fusionado; D-058/D-059 complementarios. | CE-5 | ✅ Resuelto (2026-11-30) |
+| 5.24 | P2 | `interfaz` | `main.py` y `cli/main.py` duplicados. | Un solo CLI. | — | ✅ Resuelto (2026-11-30) |
+| 5.25 | P2 | `distribucion` | `ruff format --check` fallaba en 4 archivos; trabajo sin commitear en `main`. | Formato aplicado en `chore/linea-base`. | CE-13 | ✅ Resuelto (2026-11-30) |
+| 5.26 | P2 | docs | README y árbol de §4 desalineados. | Actualizar al cierre. | — | ✅ Resuelto (2026-11-30) |
+| 5.27 | P1 | `drive` | OAuth `run_local_server` probablemente inoperable en Docker. | Verificar; si no, deshabilitar en UI y documentar. | CE-15 | ⏸️ Fuera de la etapa 1 (decisión 2026-11-30): Drive no desarrollado ni validado; retirado de web, CLI, Docker y manual. Módulo inactivo |
+| 5.28 | P2 | `empresa` | Diseño monoempresa. | Etapa 1: rutas centralizadas; multiempresa en etapa 2. | CE-9 | Etapa 1 ✅ (rutas centralizadas); multiempresa en etapa 2 |
+| 5.29 | P2 | `diagnostico` | `_fuente` del JSON cita el nombre viejo del `.xls`. | Corregir texto. | — | ✅ Resuelto (2026-11-30) |
 
 ---
 

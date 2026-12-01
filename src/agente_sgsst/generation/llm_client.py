@@ -58,24 +58,33 @@ class LLMClient:
         self, prompt, sistema="Eres un experto consultor en SG-SST bajo normatividad colombiana."
     ):
         """
-        Genera texto utilizando el proveedor configurado.
+        Genera texto con el proveedor configurado en `LLM_PROVIDER`.
 
-        Si el proveedor real falla (límite de tasa, timeout, error), NUNCA se
-        devuelve el texto crudo del error: se genera en modo simulado y el
-        detalle técnico solo se imprime en consola (no se incrusta en documentos).
+        Hallazgo 5.22 / CE-8: si el proveedor real falla (límite de tasa, timeout, clave
+        ausente o inválida) se lanza `LLMCallError` con un mensaje para el usuario; nunca
+        se devuelve texto de relleno. El texto simulado solo se usa cuando el proveedor
+        configurado es explícitamente `simulado` (demostraciones sin clave de API).
         """
-        try:
-            if self.provider == "groq" and self.groq_key:
-                return self._llamar_groq(prompt, sistema)
-            if self.provider == "openai" and self.openai_key:
-                return self._llamar_openai(prompt, sistema)
-            if self.provider == "gemini" and self.gemini_key:
-                return self._llamar_gemini(prompt, sistema)
-        except LLMCallError as e:
-            print(
-                f"[Agente IA] AVISO: {e} Se continúa en modo simulado (el documento no contendrá el error)."
+        if self.provider == "simulado":
+            return self._simular(prompt, sistema)
+
+        llamadas = {
+            "groq": ("GROQ_API_KEY", self.groq_key, self._llamar_groq),
+            "openai": ("OPENAI_API_KEY", self.openai_key, self._llamar_openai),
+            "gemini": ("GEMINI_API_KEY", self.gemini_key, self._llamar_gemini),
+        }
+        if self.provider not in llamadas:
+            raise LLMCallError(
+                f"Proveedor de IA desconocido: LLM_PROVIDER={self.provider!r}. "
+                "Use groq, openai, gemini o simulado en el archivo .env."
             )
-        return self._simular(prompt, sistema)
+        variable, clave, llamar = llamadas[self.provider]
+        if not clave:
+            raise LLMCallError(
+                f"El proveedor de IA es {self.provider}, pero falta {variable} en el archivo .env. "
+                "Configure la clave o use LLM_PROVIDER=simulado para una demostración."
+            )
+        return llamar(prompt, sistema)
 
     def _llamar_groq(self, prompt, sistema):
         headers = {"Authorization": f"Bearer {self.groq_key}", "Content-Type": "application/json"}
@@ -116,7 +125,7 @@ class LLMClient:
             break
         raise LLMCallError(
             f"Groq devolvió un error ({detalle}) y no se generó contenido. "
-            "Intente nuevamente en unos segundos o active el modo simulado."
+            "Intente nuevamente en unos minutos; si persiste, revise la clave GROQ_API_KEY."
         )
 
     def _llamar_openai(self, prompt, sistema):

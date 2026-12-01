@@ -1,51 +1,24 @@
-import os
-import json
-import shutil
-
+from agente_sgsst import rutas
 from agente_sgsst.cli.ingesta import solicitar_datos_usuario
+from agente_sgsst.generation.llm_client import LLMCallError
+from agente_sgsst.contexto import capitulo_de, cargar_contexto, guardar_contexto
 from agente_sgsst.rendering.diagnostico import generar_diagnostico_base
 from agente_sgsst.generador import (
+    DocumentoNoGeneradoError,
     cargar_catalogo,
     generar_documento_individual,
     generar_documentos_por_capitulo,
 )
 
-# Configuración básica
-CONTEXTO_PATH = "data/contexto_empresa.json"
-DATA_TEMPLATE = "data/contexto_empresa_template.json"
-
 
 def asegurar_estructura():
-    """Crea la estructura de carpetas si no existe."""
-    carpetas = [
-        "sistema_gestion/01_PLANEAR/1.1_Recursos",
-        "sistema_gestion/01_PLANEAR/1.2_Gestion_Integral",
-        "sistema_gestion/02_HACER/2.1_Gestion_Salud",
-        "sistema_gestion/02_HACER/2.2_ATEL",
-        "sistema_gestion/02_HACER/2.3_Peligros_Riesgos",
-        "sistema_gestion/02_HACER/2.4_Operacion_Seguridad",
-        "sistema_gestion/03_VERIFICAR/3.1_Verificacion",
-        "sistema_gestion/04_ACTUAR/4.1_Mejoramiento",
-        "sistema_gestion/99_INFORMES_EJECUTIVOS",
-    ]
-    for carpeta in carpetas:
-        os.makedirs(carpeta, exist_ok=True)
+    """Crea la estructura de carpetas PHVA si no existe."""
+    rutas.asegurar_estructura_phva()
 
 
 def cargar_o_crear_contexto():
     """Carga el contexto o crea uno nuevo desde la plantilla."""
-    if not os.path.exists(CONTEXTO_PATH):
-        print("Creando nuevo contexto de empresa...")
-        shutil.copy(DATA_TEMPLATE, CONTEXTO_PATH)
-
-    with open(CONTEXTO_PATH, "r") as f:
-        return json.load(f)
-
-
-def guardar_contexto(contexto):
-    """Guarda el contexto actualizado."""
-    with open(CONTEXTO_PATH, "w") as f:
-        json.dump(contexto, f, indent=2)
+    return cargar_contexto()
 
 
 def mostrar_menu():
@@ -58,7 +31,6 @@ def mostrar_menu():
     print("3. Listar Documentos Disponibles")
     print("4. Actualizar Datos de la Empresa")
     print("5. Ver Estado Actual")
-    print("6. Sincronizar con Google Drive")
     print("0. Salir")
     print("-" * 60)
 
@@ -68,7 +40,7 @@ def listar_documentos():
     catalogo = cargar_catalogo()
     print("\n--- DOCUMENTOS DISPONIBLES EN CATÁLOGO ---")
     for doc_id, info in catalogo.items():
-        print(f"  {doc_id}: {info['nombre']} (Estándar: {info['estandar']})")
+        print(f"  {doc_id}: {info['nombre']} (Estándar: {info['estandar']} · {info['tipo']})")
 
 
 def menu_principal(contexto):
@@ -79,16 +51,26 @@ def menu_principal(contexto):
 
         if opcion == "1":
             print("\n--- GENERANDO SISTEMA INTEGRAL COMPLETO ---")
-            contexto = generar_diagnostico_base(contexto)
-            generar_documentos_por_capitulo(contexto)
+            try:
+                contexto = generar_diagnostico_base(contexto)
+                generar_documentos_por_capitulo(contexto)
+            except (ValueError, LLMCallError, DocumentoNoGeneradoError) as e:
+                print(f"No se pudo generar: {e}")
+                guardar_contexto(contexto)
+                continue
             guardar_contexto(contexto)
             print("Sistema Integral generado exitosamente.")
 
         elif opcion == "2":
             listar_documentos()
-            doc_id = input("\nIngrese el ID del documento a generar (ej: D-001): ").strip().upper()
+            doc_id = input("\nIngrese el ID del documento a generar (ej: 1.1.1 o INF-01): ").strip().upper()
             if doc_id:
-                if generar_documento_individual(contexto, doc_id):
+                try:
+                    exito = generar_documento_individual(contexto, doc_id)
+                except (ValueError, LLMCallError, DocumentoNoGeneradoError) as e:
+                    print(f"No se pudo generar: {e}")
+                    continue
+                if exito:
                     guardar_contexto(contexto)
                     print("\nDocumento generado exitosamente.")
                 else:
@@ -109,16 +91,11 @@ def menu_principal(contexto):
             print("\n--- ESTADO ACTUAL ---")
             print(f"Empresa: {contexto['empresa']['razon_social']}")
             print(f"NIT: {contexto['empresa']['nit']}")
-            print(f"Capítulo: {contexto['estado_sistema'].get('capitulo_aplicable', 'No determinado')}")
+            try:
+                print(f"Capítulo: {capitulo_de(contexto)}")
+            except ValueError:
+                print("Capítulo: no determinado (faltan trabajadores o riesgo ARL)")
             print(f"Documentos generados: {len(contexto['estado_sistema'].get('documentos_generados', []))}")
-
-        elif opcion == "6":
-            print("\n--- SINCRONIZANDO CON GOOGLE DRIVE ---")
-            from agente_sgsst.integrations.gdrive_sync import GoogleDriveSync
-
-            sync = GoogleDriveSync()
-            sync.sincronizar_directorio()
-            print("Sincronización finalizada.")
 
         elif opcion == "0":
             print("\n¡Hasta luego!")

@@ -18,13 +18,13 @@ from __future__ import annotations
 
 import json
 from copy import deepcopy
-from pathlib import Path
 
+from agente_sgsst import rutas
 from agente_sgsst.domain.clasificacion import get_applicable_items
 from agente_sgsst.rendering.diagnostico import generar_diagnostico_base
 
-CONTEXTO_PATH = Path("data/contexto_empresa.json")
-INFORME_MD = Path("sistema_gestion/99_INFORMES_EJECUTIVOS/Diagnostico_Inicial_Resolucion_0312.md")
+CONTEXTO_PATH = rutas.ruta_contexto()
+INFORME_MD = rutas.ruta_diagnostico_md()
 
 
 def main() -> None:

@@ -2,12 +2,12 @@
 Generación de documentos Word (.docx) basada en la plantilla oficial FT-SST-002.
 Copia `docs/plantilla_ft_sst_002.docx` (que conserva el encabezado de sección fusionado,
 el pie de página de firmas, márgenes de 3 cm, tamaño Letter y fuente Times New Roman),
-rellena dinámicamente las celdas del encabezado (código, estándar, nombre, fecha, empresa, logo),
-actualiza el pie de página con el responsable y representante legal, y renderiza
-el contenido Markdown generado por la IA en el cuerpo del documento.
+llena las marcas ``{{campo}}`` de cabecera y pie con los datos diligenciados (o las deja en
+blanco), inserta el logo de la empresa y renderiza el contenido Markdown en el cuerpo.
 """
 
 import os
+import re
 from datetime import datetime
 from docx import Document
 from docx.shared import Cm, Pt
@@ -23,73 +23,102 @@ _PLANTILLA_PATH = os.path.join(
 )
 
 
-def _set_texto_run(cell, nuevo_texto):
-    """Reemplaza el texto de la primera celda manteniendo el formato del primer run."""
-    p = cell.paragraphs[0]
-    if p.runs:
-        p.runs[0].text = nuevo_texto
-        # Eliminar runs extras para que el texto quede en un solo run
-        for run in p.runs[1:]:
-            run._element.getparent().remove(run._element)
-    else:
-        p.add_run(nuevo_texto)
+# Marcas de la plantilla (hallazgo 5.19). La plantilla no trae datos de ninguna persona ni
+# empresa: cada campo variable es una marca que se llena al generar o queda en blanco.
+MARCAS_PLANTILLA = (
+    "codigo",
+    "estandar",
+    "nombre_documento",
+    "fecha",
+    "version",
+    "elaboro",
+    "reviso",
+    "aprobo",
+    "fecha_modificacion",
+)
+
+# Todo documento recién generado es la primera versión del formato.
+VERSION_INICIAL = "001"
+
+_PATRON_MARCA = re.compile(r"\{\{(\w+)\}\}")
+
+
+def ruta_plantilla() -> str:
+    """Ruta absoluta de la plantilla de diseño FT-SST-002."""
+    return os.path.abspath(_PLANTILLA_PATH)
+
+
+def _valores_marcas(doc_info, empresa, responsable_sst, fecha_str) -> dict:
+    """Valor de cada marca a partir de los datos diligenciados; sin dato, cadena vacía (CE-7)."""
+    estandar = str(doc_info["estandar"]).strip()
+    if estandar.upper() in ("", "N/A"):
+        estandar = "N/A"  # informes complementarios: no corresponden a un numeral
+    elif not estandar.upper().startswith("E"):
+        estandar = f"E{estandar}"
+
+    nombre_resp = (responsable_sst.get("nombre") or "").strip()
+    cc_resp = (responsable_sst.get("cc") or "").strip()
+    elaboro = nombre_resp
+    if nombre_resp and cc_resp:
+        elaboro = f"{nombre_resp}\nC.C. {cc_resp}"
+
+    rep_legal = (empresa.get("representante_legal") or "").strip()
+    firma_rep = f"{rep_legal}\nRepresentante Legal" if rep_legal else ""
+
+    return {
+        "codigo": doc_info["codigo"],
+        "estandar": estandar,
+        "nombre_documento": doc_info["nombre"].upper(),
+        "fecha": fecha_str,
+        "version": doc_info.get("version") or VERSION_INICIAL,
+        "elaboro": elaboro,
+        "reviso": firma_rep,
+        "aprobo": firma_rep,
+        "fecha_modificacion": "",
+    }
+
+
+def _reemplazar_marcas_en_tabla(tabla, valores: dict) -> None:
+    """Reemplaza las marcas ``{{campo}}`` run por run, conservando el formato de cada run."""
+    vistas = []
+    for fila in tabla.rows:
+        for celda in fila.cells:
+            if any(celda._tc is v for v in vistas):
+                continue
+            vistas.append(celda._tc)
+            for parrafo in celda.paragraphs:
+                for run in parrafo.runs:
+                    if "{{" not in run.text:
+                        continue
+
+                    def _valor(m):
+                        campo = m.group(1)
+                        if campo not in valores:
+                            raise ValueError(
+                                f"La plantilla FT-SST-002 tiene la marca desconocida {{{{{campo}}}}} "
+                                f"(marcas válidas: {', '.join(MARCAS_PLANTILLA)})."
+                            )
+                        return valores[campo]
+
+                    run.text = _PATRON_MARCA.sub(_valor, run.text)
 
 
 def _llenar_encabezado_y_pie(section, doc_info, empresa, responsable_sst, fecha_str):
-    """Rellena las tablas de encabezado y pie de página de la sección FT-SST-002
-    basándose en la estructura fija de 6 filas x 4 columnas de la plantilla."""
-    # 1. Encabezado (tabla de 6 filas x 4 cols en el header de la sección)
-    if section.header.tables:
-        table = section.header.tables[0]
+    """Llena las marcas de la cabecera y el pie FT-SST-002 e inserta el logo de la empresa."""
+    valores = _valores_marcas(doc_info, empresa, responsable_sst, fecha_str)
+    for parte in (section.header, section.footer):
+        for tabla in parte.tables:
+            _reemplazar_marcas_en_tabla(tabla, valores)
+
+    # Logo de la empresa en la celda R=0 C=0 de la cabecera (vacía en la plantilla).
+    logo_path = empresa.get("logo")
+    if logo_path and os.path.exists(logo_path) and section.header.tables:
         try:
-            # R=0 C=1: celda del título institucional (se mantiene por defecto).
-            # R=1 C=3: código de formato (p.ej. 'FT- SST - 002' -> FT-SST-012).
-            _set_texto_run(table.rows[1].cells[3], doc_info["codigo"])
-            # R=2 C=1: campo 'Estándar E1.1.1' -> 'Estándar E2.1.1'
-            estandar = str(doc_info["estandar"]).strip()
-            if not estandar.upper().startswith("E"):
-                estandar = f"E{estandar}"
-            _set_texto_run(table.rows[2].cells[1], f"Estándar {estandar}")
-            # R=3 C=0: título del documento actual (celda fusionada vertical).
-            _set_texto_run(table.rows[3].cells[0], doc_info["nombre"].upper())
-            # R=3 C=3: fecha de generación del documento.
-            _set_texto_run(table.rows[3].cells[3], fecha_str)
-            # R=4 C=3 y R=5 C=3: versión y página (se conservan los valores de la plantilla).
+            cell_logo = section.header.tables[0].rows[0].cells[0]
+            cell_logo.text = ""
+            cell_logo.paragraphs[0].add_run().add_picture(logo_path, width=Cm(2.5))
         except Exception as e:
-            print(f"Aviso: No se pudo rellenar encabezado ({e})")
-
-        # Inserción de logo en la celda R=0 C=0 (celda vacía de la cabecera)
-        logo_path = empresa.get("logo")
-        if logo_path and os.path.exists(logo_path):
-            try:
-                cell_logo = table.rows[0].cells[0]
-                cell_logo.text = ""  # limpiar posible texto placeholder
-                p = cell_logo.paragraphs[0]
-                run = p.add_run()
-                run.add_picture(logo_path, width=Cm(2.5))
-            except Exception as e:
-                print(f"Aviso: No se pudo insertar logo en encabezado: {e}")
-
-    # 2. Pie de página (Firmas: Elaboró, Revisó, Aprobó; Código)
-    if section.footer.tables:
-        table_f = section.footer.tables[0]
-        nombre_resp = responsable_sst.get("nombre") or "Responsable SG-SST"
-        cc_resp = responsable_sst.get("cc") or "C.C. ____________"
-        rep_legal = empresa.get("representante_legal") or "Representante Legal"
-
-        for row in table_f.rows:
-            for cell in row.cells:
-                p_text = cell.text
-                if "[nombre retirado]" in p_text or ("Código:" in p_text and "FT-SST-" in p_text):
-                    for p in cell.paragraphs:
-                        if "[nombre retirado]" in p.text:
-                            _set_texto_run(cell, f"{nombre_resp}\n{cc_resp}")
-                            break
-                        elif "Código:" in p.text:
-                            _set_texto_run(cell, f"Código: {doc_info['codigo']}")
-                            break
-                elif "[nombre retirado]" in p_text:
-                    _set_texto_run(cell, f"{rep_legal}\nRepresentante Legal")
+            print(f"Aviso: No se pudo insertar logo en encabezado: {e}")
 
 
 def _parsear_tabla_md(filas):
@@ -150,13 +179,13 @@ def _agregar_tabla_word(doc, matriz):
                             r.bold = True
 
 
-def generar_docx_ft_sst_002(md_path, docx_path, doc_info, contexto):
+def generar_docx_desde_markdown(markdown_text, docx_path, doc_info, contexto):
     """
-    Genera un archivo Word (.docx) utilizando `docs/plantilla_ft_sst_002.docx`
-    como base, rellenando el encabezado/pie institucional y parseando el
-    contenido Markdown generado por la IA en el cuerpo del documento.
+    Genera un archivo Word (.docx) a partir del texto Markdown generado por la IA,
+    usando `docs/plantilla_ft_sst_002.docx` como base. No requiere escribir un .md
+    intermedio en disco.
     """
-    plantilla_real = os.path.abspath(_PLANTILLA_PATH)
+    plantilla_real = ruta_plantilla()
     if not os.path.exists(plantilla_real):
         print(f"Error crítico: No se encontró la plantilla FT-SST-002 en {plantilla_real}")
         return False
@@ -171,9 +200,7 @@ def generar_docx_ft_sst_002(md_path, docx_path, doc_info, contexto):
         for section in doc.sections:
             _llenar_encabezado_y_pie(section, doc_info, empresa, responsable_sst, fecha_str)
 
-        # Leer contenido Markdown
-        with open(md_path, "r", encoding="utf-8") as f:
-            lines = f.read().splitlines()
+        lines = markdown_text.splitlines()
 
         # Parsear e insertar en el cuerpo del documento
         n = 0
@@ -252,3 +279,13 @@ def generar_docx_ft_sst_002(md_path, docx_path, doc_info, contexto):
     except Exception as e:
         print(f"Error generando docx con plantilla: {str(e)}")
         return False
+
+
+def generar_docx_ft_sst_002(md_path, docx_path, doc_info, contexto):
+    """
+    Genera un archivo Word (.docx) a partir de un archivo `.md` existente,
+    conservando la compatibilidad con el flujo histórico.
+    """
+    with open(md_path, "r", encoding="utf-8") as f:
+        markdown_text = f.read()
+    return generar_docx_desde_markdown(markdown_text, docx_path, doc_info, contexto)

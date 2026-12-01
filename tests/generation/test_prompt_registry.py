@@ -31,26 +31,26 @@ _EMPRESA_EJEMPLO = {
 class TestRegistroReal:
     def test_registro_singleton_carga_master_prompts(self):
         registry = get_registry()
-        assert "D-001" in registry.ids_disponibles()
+        assert "1.1.1" in registry.ids_disponibles()
         assert "GENERICO" in registry._registros  # interna, pero clave de contrato
 
-    def test_prompt_especifico_d001_no_es_el_generico(self):
+    def test_prompt_especifico_1_1_1_no_es_el_generico(self):
         registry = get_registry()
-        especifico = registry.obtener_prompt_plantilla("D-001")
+        especifico = registry.obtener_prompt_plantilla("1.1.1")
         generico = registry.obtener_prompt_plantilla("NO_EXISTE")
         assert especifico != generico
         assert "Acta de Asignación" in especifico or "Acta de Asignacion" in especifico
 
     def test_fallback_al_generico_para_doc_sin_prompt_propio(self):
         registry = get_registry()
-        plantilla = registry.obtener_prompt_plantilla("D-999")
+        plantilla = registry.obtener_prompt_plantilla("9.9.9")
         assert "[NOMBRE_DOCUMENTO]" in plantilla  # sigue siendo plantilla sin renderizar
 
 
 class TestRenderizado:
     def test_placeholders_especificos_reemplazados(self):
         prompt = construir_prompt(
-            doc_id="D-001",
+            doc_id="1.1.1",
             empresa=_EMPRESA_EJEMPLO,
             capitulo="Capítulo II",
             nombre_documento="Acta de Asignacion del Responsable SST",
@@ -64,7 +64,7 @@ class TestRenderizado:
 
     def test_placeholder_actividad_y_riesgo_en_iparv(self):
         prompt = construir_prompt(
-            doc_id="D-036",
+            doc_id="4.1.1",
             empresa=_EMPRESA_EJEMPLO,
             capitulo="Capítulo II",
             nombre_documento="Matriz IPARV (GTC 45)",
@@ -72,6 +72,58 @@ class TestRenderizado:
         )
         assert "Comercio al por menor" in prompt
         assert "III" in prompt
+
+    def test_entregable_excel_anexa_directriz_con_columnas(self):
+        prompt = construir_prompt(
+            doc_id="2.4.1",
+            empresa=_EMPRESA_EJEMPLO,
+            capitulo="Capítulo III",
+            nombre_documento="Plan Anual de Trabajo",
+            estandar="E2.4.1",
+            tipo="Excel",
+            estructura="cronograma",
+        )
+        assert "Cronograma de actividades" in prompt
+        assert "Actividad" in prompt
+        assert "[COLUMNAS]" not in prompt
+        assert "[PROPOSITO]" not in prompt
+
+    def test_entregable_word_no_anexa_directriz_excel(self):
+        prompt = construir_prompt(
+            doc_id="1.1.1",
+            empresa=_EMPRESA_EJEMPLO,
+            capitulo="Capítulo II",
+            nombre_documento="Acta de Asignacion del Responsable SST",
+            estandar="E1.1.1",
+            tipo="Word",
+        )
+        assert "Propósito del libro" not in prompt
+
+
+class TestPromptsPorNumeral:
+    """Hallazgo 5.18: los bloques de master_prompts.md se identifican por numeral del .xls."""
+
+    def test_ids_son_numerales_o_complementarios(self):
+        import re
+
+        for clave in get_registry().ids_disponibles():
+            assert re.fullmatch(r"\d+\.\d+\.\d+|INF-\d{2}|EXCEL", clave), clave
+
+    @pytest.mark.parametrize("clave", ["2.3.1", "INF-01", "INF-02"])
+    def test_informes_con_resultados_prohiben_cifras_a_la_ia(self, clave):
+        """S-12: los puntajes los anexa el sistema; la IA no escribe cifras."""
+        prompt = construir_prompt(
+            doc_id=clave,
+            empresa=_EMPRESA_EJEMPLO,
+            capitulo="Capítulo II",
+            nombre_documento="Informe",
+            estandar="E2.3.1",
+            extra={"NIVEL": "MODERADO", "BRECHAS": "1.1.1 Responsable"},
+        )
+        assert "MODERADO" in prompt
+        assert "1.1.1 Responsable" in prompt
+        assert "no escribas cifras" in prompt.lower()
+        assert "[NIVEL]" not in prompt and "[BRECHAS]" not in prompt
 
 
 class TestFailLoudSinMasterPrompts:

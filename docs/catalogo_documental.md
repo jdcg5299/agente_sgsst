@@ -1,5 +1,8 @@
 # CATÁLOGO MAESTRO DE DOCUMENTOS SG-SST (RESOLUCIÓN 0312 DE 2019)
 
+> **⚠️ DOCUMENTO HISTÓRICO — NO USAR (2026-11-30).** Este catálogo quedó desfasado respecto a los numerales del instrumento oficial (hallazgo 5.18 de `docs/CONSTITUTION.md`). El catálogo vigente es `src/agente_sgsst/domain/data/catalogo_entregables.json`, aprobado en `tasks/catalogo_propuesto.md`.
+
+
 Este catálogo define la estructura, ubicación y requerimientos para la generación de cada uno de los estándares exigidos por la normatividad colombiana en el SG-SST.
 
 ## Convenciones
