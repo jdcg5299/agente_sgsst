@@ -63,9 +63,9 @@
 
 ## Fase 4 — Generación honesta (5.22, CE-8)
 
-- [ ] **4.1** `LLMClient.generar_texto` lanza `LLMCallError` cuando falla el proveedor. Devuelve texto simulado solo si el proveedor es `simulado`.
+- [x] **4.1** `LLMClient.generar_texto` lanza `LLMCallError` cuando falla el proveedor. Devuelve texto simulado solo si el proveedor es `simulado`.
   - Archivos: `src/agente_sgsst/generation/llm_client.py`, `tests/generation/`.
-- [ ] **4.2** El generador no escribe archivo si la IA falla. La web y el CLI muestran el proveedor, la causa resumida y qué hacer, y no lo cuentan como generado.
+- [x] **4.2** El generador no escribe archivo si la IA falla. La web y el CLI muestran el proveedor, la causa resumida y qué hacer, y no lo cuentan como generado.
   - Aceptación: test con LLM mockeado que falla → no hay archivo en la ruta de salida; verificación manual con una API key inválida.
 
 ## Fase 5 — CLI único (5.24)

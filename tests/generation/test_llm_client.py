@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from unittest import mock
 
-from agente_sgsst.generation.llm_client import LLMClient
+import pytest
+
+from agente_sgsst.generation.llm_client import LLMCallError, LLMClient
 
 
 def _cliente_groq():
@@ -47,7 +49,8 @@ def test_429_reintenta_y_devuelve_contenido_real():
     assert llamadas["n"] == 3
 
 
-def test_429_persistente_cae_a_simulado_sin_error_crudo():
+def test_429_persistente_lanza_error_sin_texto_simulado():
+    """Hallazgo 5.22 / CE-8: si la IA falla no se devuelve contenido de relleno."""
     llm = _cliente_groq()
     with (
         mock.patch(
@@ -55,15 +58,15 @@ def test_429_persistente_cae_a_simulado_sin_error_crudo():
             side_effect=lambda *a, **k: _respuesta_429(),
         ),
         mock.patch("agente_sgsst.generation.llm_client.time.sleep"),
+        pytest.raises(LLMCallError, match="Groq") as error,
     ):
-        salida = llm.generar_texto("pregunta")
+        llm.generar_texto("pregunta")
 
-    assert "Error en" not in salida
-    assert "Modo Simulación" in salida
-    assert salida.strip()
+    assert "429" in str(error.value)
+    assert "Rate limit" not in str(error.value)
 
 
-def test_error_http_no_incrusta_json_de_error_en_el_texto():
+def test_error_http_lanza_error_sin_exponer_el_json_crudo():
     llm = _cliente_groq()
     r = mock.MagicMock()
     r.status_code = 500
@@ -71,11 +74,29 @@ def test_error_http_no_incrusta_json_de_error_en_el_texto():
     with (
         mock.patch("agente_sgsst.generation.llm_client.requests.post", side_effect=lambda *a, **k: r),
         mock.patch("agente_sgsst.generation.llm_client.time.sleep"),
+        pytest.raises(LLMCallError) as error,
     ):
-        salida = llm.generar_texto("pregunta")
+        llm.generar_texto("pregunta")
 
-    assert "detalle interno secreto" not in salida
-    assert "Simulación" in salida
+    assert "detalle interno secreto" not in str(error.value)
+    assert "HTTP 500" in str(error.value)
+
+
+@pytest.mark.parametrize("proveedor", ["groq", "openai", "gemini"])
+def test_proveedor_configurado_sin_clave_lanza_error(proveedor):
+    """Antes caía en silencio a modo simulado; ahora pide configurar la clave."""
+    llm = LLMClient()
+    llm.groq_key = llm.openai_key = llm.gemini_key = ""
+    llm.provider = proveedor
+    with pytest.raises(LLMCallError, match="API_KEY"):
+        llm.generar_texto("pregunta")
+
+
+def test_proveedor_desconocido_lanza_error():
+    llm = LLMClient()
+    llm.provider = "otro"
+    with pytest.raises(LLMCallError, match="LLM_PROVIDER"):
+        llm.generar_texto("pregunta")
 
 
 def test_sin_claves_genera_directamente_en_simulado():

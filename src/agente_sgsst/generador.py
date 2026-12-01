@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 from agente_sgsst.rendering.maquetador import get_header_ft_sst_002
-from agente_sgsst.generation.llm_client import LLMClient
+from agente_sgsst.generation.llm_client import LLMCallError, LLMClient
 from agente_sgsst.rendering.docx_plantilla import generar_docx_desde_markdown
 from agente_sgsst.rendering.excel_documento import generar_excel_documento
 from agente_sgsst.generation.prompt_registry import construir_prompt
@@ -251,6 +251,7 @@ def generar_documento_individual(contexto, doc_id):
     )
 
     print(f"Generando contenido con IA para: {doc_info['nombre']}...")
+    # Si la IA falla, LLMCallError se propaga: no se escribe archivo ni se marca como generado (CE-8).
     contenido_ia = llm.generar_texto(prompt)
 
     header = get_header_ft_sst_002(
@@ -308,7 +309,13 @@ def generar_documentos_por_capitulo(contexto):
     print(f"Generando {len(doc_ids)} documentos aplicables al {capitulo}...")
     generados = 0
     for doc_id in doc_ids:
-        if generar_documento_individual(contexto, doc_id):
+        try:
+            exito = generar_documento_individual(contexto, doc_id)
+        except LLMCallError as e:
+            # Hallazgo 5.22: se detiene en el primer fallo de la IA y lo informa;
+            # los documentos ya generados quedan, el resto no se rellena con texto simulado.
+            raise LLMCallError(f"Se generaron {generados} de {len(doc_ids)} documentos. {e}") from e
+        if exito:
             generados += 1
     print(f"Total documentos generados e integrados: {generados}")
     return generados
