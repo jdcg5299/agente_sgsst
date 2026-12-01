@@ -23,3 +23,6 @@ data/*.jpeg
 sistema_gestion/
 .gdrive_cache.json
 
+
+# Documentos reales con datos personales (hallazgo 5.19): nunca se versionan
+docs/FT- SST - 002 - *.docx

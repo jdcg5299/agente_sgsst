@@ -21,16 +21,16 @@
 
 ## Fase 1 — Plantilla sin datos personales (5.19, CE-7)
 
-- [ ] **1.1** Test: la plantilla y los `.docx` generados no contienen textos de la plantilla original. Los campos variables de cabecera y pie son marcas `{{campo}}`.
+- [x] **1.1** Test: la plantilla y los `.docx` generados no contienen textos de la plantilla original. Los campos variables de cabecera y pie son marcas `{{campo}}`.
   - Aceptación: el test falla con la plantilla actual. No contiene nombres reales: compara contra la lista de marcas permitidas.
   - Archivos: `tests/rendering/test_docx_plantilla.py`.
-- [ ] **1.2** Rehacer `docs/plantilla_ft_sst_002.docx` con campos en blanco marcados, mediante un script reproducible en `scripts/`. Se conservan cabecera, márgenes y fuentes.
+- [x] **1.2** Rehacer `docs/plantilla_ft_sst_002.docx` con campos en blanco marcados, mediante un script reproducible en `scripts/`. Se conservan cabecera, márgenes y fuentes.
   - Aceptación: test 1.1 en verde; márgenes y fuentes idénticos a la versión anterior (el script lo comprueba); usted revisa el `.docx` visualmente.
   - Archivos: `docs/plantilla_ft_sst_002.docx`, `scripts/limpiar_plantilla_ft_sst_002.py`.
-- [ ] **1.3** `rendering/docx_plantilla.py`: anclar a las marcas en vez de `"[nombre retirado]"`, `"[nombre retirado]"` y `"Código:"`. Un campo sin dato queda en blanco.
+- [x] **1.3** `rendering/docx_plantilla.py`: anclar a las marcas en vez de `"[nombre retirado]"`, `"[nombre retirado]"` y `"Código:"`. Un campo sin dato queda en blanco.
   - Aceptación: los tests de render existentes y los nuevos en verde; una empresa sin "elaboró" produce el campo vacío.
   - Archivos: `src/agente_sgsst/rendering/docx_plantilla.py`, sus tests.
-- [ ] **1.4** Sacar del índice de git `docs/FT- SST - 002 - Responsable…docx` y agregarlo a `.gitignore` (S-11).
+- [x] **1.4** Sacar del índice de git `docs/FT- SST - 002 - Responsable…docx` y agregarlo a `.gitignore` (S-11).
   - Aceptación: `git ls-files docs` ya no lo lista; el archivo local se conserva.
   - Nota: el historial conserva copias; su limpieza se decide aparte (ver riesgos del plan).
 
