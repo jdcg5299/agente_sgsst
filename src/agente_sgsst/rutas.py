@@ -57,3 +57,17 @@ def asegurar_estructura_phva() -> None:
 def ruta_diagnostico_md() -> Path:
     """Vista previa del diagnóstico FT-SST-001; el .xlsx oficial va al lado con la misma base."""
     return ruta_informes() / "Diagnostico_Inicial_Resolucion_0312.md"
+
+
+def ruta_credenciales_drive() -> Path:
+    """Cliente OAuth de Google Cloud (lo monta docker-compose en /app)."""
+    return _base() / "credentials.json"
+
+
+def ruta_token_drive() -> Path:
+    return _base() / "token.pickle"
+
+
+def ruta_cache_drive() -> Path:
+    """Caché de archivos ya subidos; en data/ para que sobreviva a reconstruir el contenedor."""
+    return ruta_datos() / ".gdrive_cache.json"

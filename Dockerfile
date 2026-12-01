@@ -8,6 +8,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 # Establecer directorio de trabajo
 WORKDIR /app
 
+# La app sabe que corre en el contenedor (Google Drive no puede autorizar con navegador aquí).
+ENV AGENTE_SGSST_DOCKER=1
+
 # Copiar el código fuente del proyecto
 COPY . /app
 

@@ -100,11 +100,15 @@ def menu_principal(contexto):
 
         elif opcion == "6":
             print("\n--- SINCRONIZANDO CON GOOGLE DRIVE ---")
-            from agente_sgsst.integrations.gdrive_sync import GoogleDriveSync
+            from agente_sgsst.integrations.gdrive_sync import DriveNoDisponibleError, GoogleDriveSync
 
-            sync = GoogleDriveSync()
-            sync.sincronizar_directorio()
-            print("Sincronización finalizada.")
+            try:
+                subidos = GoogleDriveSync().sincronizar_directorio()
+                print(f"Sincronización finalizada: {subidos} archivos revisados.")
+            except DriveNoDisponibleError as e:
+                print(f"Google Drive no disponible: {e}")
+            except Exception as e:
+                print(f"Error en sincronización con Google Drive: {e}")
 
         elif opcion == "0":
             print("\n¡Hasta luego!")

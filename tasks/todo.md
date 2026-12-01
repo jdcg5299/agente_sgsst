@@ -75,7 +75,7 @@
 
 ## Fase 6 — Drive en Docker (5.27, CE-15)
 
-- [ ] **6.1** Verificar la sincronización desde el contenedor.
+- [x] **6.1** Verificar la sincronización desde el contenedor.
   - Si no funciona: detectar el modo Docker, deshabilitar el botón con una explicación y documentarlo en `MANUAL_CLIENTE.md`.
 
 ## Fase 7 — Documentación y cierre (5.26, 5.29)

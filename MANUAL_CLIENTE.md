@@ -71,21 +71,38 @@ Sin clave, la app sigue funcionando (modo simulado) para revisar el flujo.
 
 ## 6. Google Drive (opcional)
 
-Solo si desea que la estructura PHVA se respalde automáticamente en Drive:
+En esta instalación (Docker) la app **no puede autorizar Google Drive por sí
+misma**: la autorización de Google abre el navegador y espera la respuesta en el
+mismo equipo donde corre la app, y eso no es posible dentro del contenedor. Por
+eso, en la sección 4 de la web el botón **Sincronizar** aparece deshabilitado
+con una explicación. La app nunca muestra una sincronización como completada si
+no subió los archivos.
 
-1. Solicite al soporte técnico el archivo **`credentials.json`** (credenciales
-   OAuth del proyecto Google Cloud de su empresa) y colóquelo en la carpeta de
-   la aplicación.
-2. En la sección 4 de la web, pulse **Sincronizar**; se abrirá una ventana de
-   Google para autorizar el acceso (una sola vez).
+Opciones para respaldar en Drive:
+
+1. **Recomendada: Google Drive para escritorio.** Instale la aplicación oficial
+   de Google Drive en este equipo y agregue la carpeta `sistema_gestion` como
+   carpeta sincronizada. Todo documento que genere la app se sube solo, sin
+   configurar credenciales.
+2. **Sincronización desde la app (soporte técnico).** El implementador coloca en
+   la carpeta de la aplicación el archivo **`credentials.json`** (credenciales
+   OAuth del proyecto Google Cloud de su empresa) y un **`token.pickle`**
+   autorizado una sola vez, con la cuenta de Google de la empresa, desde un equipo con Python
+   (`uv run python -m agente_sgsst.main`, opción 6). Con ese token la app sí
+   sincroniza dentro de Docker y lo renueva sola.
 
 ## 7. Si algo no funciona
 
 - **No abre la página** → confirme que Docker Desktop está en ejecución y
   vuelva a ejecutar el `.bat`.
-- **Documentos sin contenido real** → revise que `.env` tenga la API key
-  (sección 5); sin clave se genera contenido simulado.
-- **La sincronización de Drive falla** → verifique que exista `credentials.json`.
+- **Documentos con el aviso "Modo Simulación"** → el `.env` no tiene API key
+  (sección 5); ese contenido es solo de demostración.
+- **El botón de Google Drive está deshabilitado** → es lo esperado en la
+  instalación Docker sin `token.pickle`; lea el aviso de la sección 4 y la
+  sección 6 de este manual.
+- **La generación se detiene con un error de la IA** → la app no entrega
+  documentos de relleno: revise la clave del `.env` (sección 5) o espere unos
+  minutos si el mensaje habla de límite de uso.
 
 Para soporte, contacte a su implementador indicando los mensajes en la
 consola de Docker (ventana negra del `.bat`).
