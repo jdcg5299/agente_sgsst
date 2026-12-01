@@ -20,7 +20,11 @@ from agente_sgsst.generador import (
     ruta_documento,
 )
 from agente_sgsst.generation.llm_client import LLMCallError
-from agente_sgsst.integrations.gdrive_sync import GoogleDriveSync
+from agente_sgsst.integrations.gdrive_sync import (
+    DriveNoDisponibleError,
+    GoogleDriveSync,
+    motivo_no_disponible,
+)
 
 st.set_page_config(
     page_title="Agente SG-SST (Decreto 1072 / Res. 0312)",
@@ -334,18 +338,27 @@ def main():
 
         cred_file = st.file_uploader("Subir credentials.json de Google Cloud", type=["json"])
         if cred_file is not None:
-            with open("credentials.json", "wb") as f:
-                f.write(cred_file.getbuffer())
-            st.success("¡credentials.json guardado correctamente!")
+            try:
+                rutas.ruta_credenciales_drive().write_bytes(cred_file.getbuffer())
+                st.success("¡credentials.json guardado correctamente!")
+            except OSError as e:
+                st.error(f"No se pudo guardar credentials.json: {e}")
 
-        if st.button("☁️ Sincronizar con Google Drive"):
+        # Hallazgo 5.27: si Drive no se puede usar aquí (p. ej. dentro de Docker sin token),
+        # se explica y se deshabilita el botón en vez de simular o colgarse.
+        motivo = motivo_no_disponible()
+        if motivo:
+            st.warning(motivo)
+
+        if st.button("☁️ Sincronizar con Google Drive", disabled=bool(motivo)):
             with st.spinner("Sincronizando archivos..."):
                 try:
-                    sync = GoogleDriveSync()
-                    sync.sincronizar_directorio()
-                    st.success("¡Sincronización completada con Google Drive!")
+                    subidos = GoogleDriveSync().sincronizar_directorio()
+                    st.success(f"Sincronización completada: {subidos} archivos revisados en Google Drive.")
+                except DriveNoDisponibleError as e:
+                    st.error(str(e))
                 except Exception as e:
-                    st.error(f"Error en sincronización: {e}")
+                    st.error(f"Error en sincronización con Google Drive: {e}")
 
 
 if __name__ == "__main__":

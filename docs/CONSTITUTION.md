@@ -162,7 +162,7 @@ Prioridad: **P0** bloquea uso en producción · **P1** corregir antes de escalar
 | 5.24 | P2 | `interfaz` | `main.py` y `cli/main.py` duplicados. | Un solo CLI. | — | ✅ Resuelto (2026-11-30) |
 | 5.25 | P2 | `distribucion` | `ruff format --check` fallaba en 4 archivos; trabajo sin commitear en `main`. | Formato aplicado en `chore/linea-base`. | CE-13 | ✅ Resuelto (2026-11-30) |
 | 5.26 | P2 | docs | README y árbol de §4 desalineados. | Actualizar al cierre. | — | Abierto |
-| 5.27 | P1 | `drive` | OAuth `run_local_server` probablemente inoperable en Docker. | Verificar; si no, deshabilitar en UI y documentar. | CE-15 | Por verificar |
+| 5.27 | P1 | `drive` | OAuth `run_local_server` probablemente inoperable en Docker. | Verificar; si no, deshabilitar en UI y documentar. | CE-15 | ✅ Resuelto (2026-11-30): deshabilitado en Docker sin token, documentado |
 | 5.28 | P2 | `empresa` | Diseño monoempresa. | Etapa 1: rutas centralizadas; multiempresa en etapa 2. | CE-9 | Etapa 1 ✅ (rutas centralizadas); multiempresa en etapa 2 |
 | 5.29 | P2 | `diagnostico` | `_fuente` del JSON cita el nombre viejo del `.xls`. | Corregir texto. | — | Abierto |
 

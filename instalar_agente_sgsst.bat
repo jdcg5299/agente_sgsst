@@ -27,6 +27,15 @@ if not exist ".env" (
 )
 
 echo.
+REM Docker crea una CARPETA si el archivo montado no existe (credentials.json,
+REM token.pickle). Se crean vacios para que se monten como archivos; la app los
+REM trata como ausentes mientras esten vacios. Si quedaron carpetas vacias de una
+REM instalacion anterior, se eliminan (rmdir sin /s no borra carpetas con contenido).
+for %%F in (credentials.json token.pickle) do (
+    if exist "%%F\" rmdir "%%F" 2>nul
+    if not exist "%%F" type nul > "%%F"
+)
+
 echo [1/3] Construyendo la imagen (la primera vez puede tardar varios minutos)...
 docker compose build
 if errorlevel 1 (
