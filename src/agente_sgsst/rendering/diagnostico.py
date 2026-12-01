@@ -22,7 +22,9 @@ import os
 from datetime import datetime
 from html import escape
 
-from agente_sgsst.domain.clasificacion import clasificar_empresa, get_applicable_items
+from agente_sgsst import rutas
+from agente_sgsst.contexto import capitulo_de
+from agente_sgsst.domain.clasificacion import get_applicable_items
 from agente_sgsst.domain.ponderacion import (
     Totales,
     calcular_diagnostico,
@@ -231,14 +233,14 @@ def _filas_tabla(capitulo, respuestas):
 
 def generar_diagnostico_base(contexto):
     empresa = contexto["empresa"]
-    capitulo = clasificar_empresa(empresa["total_trabajadores"], empresa["clase_riesgo_arl"])
+    capitulo = capitulo_de(contexto)
     aplicables = get_applicable_items(capitulo)
 
     respuestas = contexto.get("estado_sistema", {}).get("diagnostico", {}).get("respuestas") or None
 
     filas, resultado = _filas_tabla(capitulo, respuestas)
 
-    informe_path = "sistema_gestion/99_INFORMES_EJECUTIVOS/Diagnostico_Inicial_Resolucion_0312.md"
+    informe_path = str(rutas.ruta_diagnostico_md())
     header_table = get_header_ft_sst_002(
         "DIAGNÓSTICO INICIAL SG-SST",
         "FT-SST-001",

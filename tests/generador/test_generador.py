@@ -113,3 +113,17 @@ class TestTipoSalida:
                 assert info["estructura"] in estructuras, doc_id
             else:
                 assert info["estructura"] is None, doc_id
+
+
+def test_generar_sin_datos_de_empresa_no_usa_capitulo_por_defecto():
+    """Hallazgo 5.21 / CE-12: sin trabajadores ni riesgo válidos no se genera nada."""
+    import pytest
+
+    from agente_sgsst.generador import generar_documentos_por_capitulo
+
+    contexto = {
+        "empresa": {"razon_social": "X", "total_trabajadores": 0, "clase_riesgo_arl": ""},
+        "estado_sistema": {"capitulo_aplicable": "", "documentos_generados": []},
+    }
+    with pytest.raises(ValueError, match="Configure"):
+        generar_documentos_por_capitulo(contexto)

@@ -36,12 +36,12 @@
 
 ## Fase 2 — Empresa coherente (5.20, 5.21, CE-9, CE-11, CE-12)
 
-- [ ] **2.1** Test y arreglo: contexto con riesgo `"III"` (CLI) y con `3` (web antigua) abren en la web sin error. Al guardar, el riesgo siempre queda en romano.
+- [x] **2.1** Test y arreglo: contexto con riesgo `"III"` (CLI) y con `3` (web antigua) abren en la web sin error. Al guardar, el riesgo siempre queda en romano.
   - Archivos: `app.py`, `src/agente_sgsst/cli/ingesta.py`, `tests/`.
-- [ ] **2.2** Quitar el capítulo por defecto `"Capítulo I"` de `generador.py` y `app.py` §3. Sin datos válidos, la generación se bloquea con un mensaje.
+- [x] **2.2** Quitar el capítulo por defecto `"Capítulo I"` de `generador.py` y `app.py` §3. Sin datos válidos, la generación se bloquea con un mensaje.
   - Aceptación: test que llama a la generación sin capítulo y espera `ValueError`; la web muestra el mensaje.
   - Archivos: `src/agente_sgsst/generador.py`, `app.py`, `tests/generador/`.
-- [ ] **2.3** Crear `src/agente_sgsst/rutas.py` (`ruta_contexto()`, `ruta_salida()`) y reemplazar las rutas escritas a mano en app, CLI, generador y diagnóstico.
+- [x] **2.3** Crear `src/agente_sgsst/rutas.py` (rutas) y `src/agente_sgsst/contexto.py` (cargar/guardar, `capitulo_de`) y reemplazar las rutas escritas a mano en app, CLI, generador y diagnóstico.
   - Aceptación: `grep` no encuentra `"sistema_gestion"` ni `"contexto_empresa.json"` fuera de `rutas.py` (excepto en tests y docs).
 
 ## Fase 3 — Catálogo desde el `.xls` (5.18, 5.23, CE-4, CE-5, CE-6)
@@ -70,7 +70,7 @@
 
 ## Fase 5 — CLI único (5.24)
 
-- [ ] **5.1** `main.py` delega en `cli/main.py`; se elimina la lógica duplicada. El script `agente-sgsst` sigue funcionando.
+- [x] **5.1** `main.py` delega en `cli/main.py`; se elimina la lógica duplicada. El script `agente-sgsst` sigue funcionando.
   - Verificación: `uv run agente-sgsst` abre el menú; tests en verde.
 
 ## Fase 6 — Drive en Docker (5.27, CE-15)
