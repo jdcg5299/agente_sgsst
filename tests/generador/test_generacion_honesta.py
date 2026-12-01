@@ -50,7 +50,7 @@ def test_fallo_en_lote_se_detiene_e_informa_cuantos_se_generaron(contexto, tmp_p
 
 def test_exito_escribe_archivo_y_lo_marca(contexto, tmp_path):
     with mock.patch.object(generador.llm, "generar_texto", return_value="Contenido real."):
-        assert generador.generar_documento_individual(contexto, "2.1.1") is True
+        assert generador.generar_documento_individual(contexto, "2.1.1").exists()
     assert len(_archivos(tmp_path)) == 1
     assert contexto["estado_sistema"]["documentos_generados"] == ["2.1.1"]
 
@@ -68,7 +68,7 @@ def test_informe_2_3_1_anexa_resultados_del_motor(contexto, tmp_path):
 
     _calificar(contexto, "C")
     with mock.patch.object(generador.llm, "generar_texto", return_value="Análisis cualitativo.") as ia:
-        assert generador.generar_documento_individual(contexto, "2.3.1") is True
+        assert generador.generar_documento_individual(contexto, "2.3.1").exists()
     prompt = ia.call_args[0][0]
     assert "ACEPTABLE" in prompt
     assert "no escribas cifras" in prompt.lower()

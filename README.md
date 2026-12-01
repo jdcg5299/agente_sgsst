@@ -43,7 +43,7 @@ Clasifica el capítulo aplicable de la Resolución 0312 de 2019, calcula el diag
 - **Errores visibles**: si la IA falla o un archivo no se puede guardar, no se genera el documento, no se marca como generado y la interfaz muestra el motivo. El modo `simulado` solo se usa si se configura explícitamente o no hay clave.
 - **Word con el diseño de referencia FT-SST-002**: los `.docx` parten de `docs/plantilla_ft_sst_002.docx` (cabecera, pie `Elaboró/Revisó/Aprobó`, márgenes y fuentes). La plantilla no contiene datos de ninguna persona ni empresa: sus campos son marcas `{{campo}}` que se llenan con los datos diligenciados o quedan en blanco.
 - **Estructura de carpetas PHVA** (Planear–Hacer–Verificar–Actuar) como contrato de salida.
-- **Multi-proveedor LLM**: Groq (por defecto), OpenAI y Gemini, con modo de simulación sin API keys.
+- **Multi-proveedor LLM**: Groq, OpenAI y Gemini (este último por su API HTTP, modelo configurable con `GEMINI_MODEL`). Sin ninguna clave, modo **demostración**: cada documento lleva el aviso "DEMOSTRACIÓN — documento no válido".
 
 ## Cumplimiento normativo
 
@@ -80,6 +80,7 @@ Agente_SGSST/
 │   ├── rutas.py                       # Único punto de rutas de datos y salida
 │   ├── contexto.py                    # Cargar/guardar empresa; riesgo ARL en romano; capítulo
 │   ├── generador.py                   # Orquestador: catálogo + generación + exportación
+│   ├── errores.py                     # Errores que la web y el CLI muestran al usuario
 │   ├── domain/                        # Lógica pura, sin LLM
 │   │   ├── clasificacion.py           #   Capítulo aplicable + ítems por capítulo
 │   │   ├── ponderacion.py             #   Motor de ponderación (60 ítems)
@@ -94,10 +95,9 @@ Agente_SGSST/
 │   │   ├── excel_diagnostico.py       #   Diagnóstico FT-SST-001 .xlsx (instrumento oficial)
 │   │   ├── diagnostico.py             #   Diagnóstico (.xlsx oficial + .md vista previa)
 │   │   ├── resultados_diagnostico.py  #   Tabla de resultados para 2.3.1 e informes
-│   │   ├── maquetador.py              #   Encabezado FT-SST-002 (Markdown)
-│   │   └── converter.py               #   Markdown -> .docx (nativo python-docx)
-│   ├── integrations/
-│   │   └── gdrive_sync.py             #   Google Drive: INACTIVO, no forma parte de la etapa 1
+│   │   ├── tablas.py                  #   Lector de tablas Markdown/HTML (Word y Excel)
+│   │   ├── excel_comun.py             #   Utilidades de Excel (bordes, texto seguro, fecha)
+│   │   └── maquetador.py              #   Encabezado FT-SST-002 de la vista previa del diagnóstico
 │   └── cli/
 │       ├── main.py                    #   Menú interactivo
 │       ├── ingesta.py                 #   Captura de datos de la empresa
@@ -141,12 +141,12 @@ GEMINI_API_KEY=tu_clave_gemini
 
 | Variable | Obligatoria | Descripción |
 |---|---|---|
-| `LLM_PROVIDER` | No | Proveedor a usar. Si se omite, se detecta por la clave disponible (Groq → OpenAI → simulado). `simulado` genera texto de ejemplo sin llamadas externas. |
+| `LLM_PROVIDER` | No | Proveedor a usar. Si se omite, se detecta por la clave disponible (Groq → OpenAI → Gemini → simulado). `simulado` genera texto de ejemplo sin llamadas externas. |
 | `GROQ_API_KEY` | Una de las tres | Clave de Groq (modelo `openai/gpt-oss-120b`). |
 | `OPENAI_API_KEY` | Una de las tres | Clave de OpenAI (modelo `gpt-4o`). |
-| `GEMINI_API_KEY` | Una de las tres | Clave de Google Gemini (modelo `gemini-1.5-pro`). |
+| `GEMINI_API_KEY` | Una de las tres | Clave de Google Gemini (API HTTP; modelo por defecto `gemini-2.5-flash`, configurable con `GEMINI_MODEL`). |
 
-**Sin ninguna clave** (y sin `LLM_PROVIDER`) el agente opera en **modo simulado**: genera contenido de ejemplo, marcado como tal, para validar el flujo sin consumir API.
+**Sin ninguna clave** (y sin `LLM_PROVIDER`) el agente opera en **modo simulado**: genera contenido de ejemplo para validar el flujo sin consumir API; cada documento lleva el aviso "DEMOSTRACIÓN — documento no válido".
 
 **Si se configura un proveedor y falla** (clave ausente o inválida, límite de uso, sin conexión) el documento **no se genera** y se muestra el error; nunca se rellena con texto simulado.
 
@@ -242,14 +242,14 @@ uv run pytest        # o: make test
 uv run ruff check .  # o: make lint
 ```
 
-La suite (299 tests al 2026-11-30) cubre:
+La suite (300 tests al 2026-12-01) cubre:
 
 - **`tests/domain/`** (139) → clasificación, motor de ponderación, fidelidad del diagnóstico y del catálogo contra el `.xls` oficial.
-- **`tests/generation/`** (21) → registro de prompts por numeral y cliente LLM (errores explícitos, reintentos 429).
-- **`tests/rendering/`** (85) → diagnóstico .xlsx, Word con plantilla sin datos de terceros, Excel de entregables, tabla de resultados.
-- **`tests/generador/`** (17) → catálogo expuesto, filtrado por capítulo, fallos de IA o de guardado sin documentos de relleno.
+- **`tests/generation/`** (25) → registro de prompts por numeral, ubicación de `master_prompts.md` y cliente LLM (errores explícitos, reintentos 429, Gemini por HTTP).
+- **`tests/rendering/`** (79) → diagnóstico .xlsx, Word con plantilla sin datos de terceros, Excel de entregables, tablas y bordes, tabla de resultados.
+- **`tests/generador/`** (27) → catálogo expuesto, filtrado por capítulo, contenido completo, marca de demostración, fallos sin documentos de relleno.
 - **`tests/empresa/`** (13) → contexto, riesgo ARL canónico, capítulo sin valor por defecto, rutas.
-- **`tests/cli/`** (10), **`tests/interfaz/`** (5, pruebas de humo de la web) y **`tests/integrations/`** (9, módulo de Drive inactivo).
+- **`tests/cli/`** (12) → RUT, CLI único y actualización de datos; **`tests/interfaz/`** (5) → pruebas de humo de la web.
 
 Cada fix del backlog en [`docs/CONSTITUTION.md` §5](docs/CONSTITUTION.md) exige un test que reproduzca el bug original antes de la corrección (definición de "hecho", §9).
 
@@ -288,7 +288,6 @@ Instrucciones de operación para el cliente: [`MANUAL_CLIENTE.md`](MANUAL_CLIENT
 En cumplimiento del Principio X de [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md), **nunca se versionan**:
 
 - `.env` (claves de API y proveedor LLM)
-- `credentials.json` y `token.pickle` (credenciales OAuth; Google Drive no forma parte de la etapa 1)
 - documentos reales con datos personales en `docs/` (p. ej. actas firmadas)
 - `data/contexto_empresa.json` (NIT y datos reales de la empresa)
 - `sistema_gestion/` (documentos generados con datos de empresa)
@@ -299,7 +298,7 @@ El `.gitignore` los excluye explícitamente. No ejecutes `git add -A` sin revisa
 
 Los hallazgos 5.1–5.29 de [`docs/CONSTITUTION.md` §5](docs/CONSTITUTION.md) están resueltos, salvo:
 
-- **Google Drive (5.27)**: no desarrollado ni validado; retirado de la interfaz en la etapa 1. Requiere su propia especificación.
+- **Google Drive (5.27)**: no desarrollado ni validado; retirado de la etapa 1 junto con su código y dependencias. Requiere su propia especificación.
 - **Servicio del consultor (etapa 2, 5.28)**: varias empresas con datos y documentos aislados. Las rutas ya están centralizadas en `rutas.py`.
 - **Verificación en equipo limpio (CE-14)**: instalar con `instalar_agente_sgsst.bat` en un PC con Docker Desktop y recorrer el flujo completo.
 

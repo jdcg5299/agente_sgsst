@@ -6,7 +6,6 @@ y generación masiva o individual de documentos normativos bajo estándar FT-SST
 Google Drive no forma parte de la etapa 1 (no desarrollado ni validado): no se muestra.
 """
 
-import os
 import streamlit as st
 
 from agente_sgsst import rutas
@@ -18,7 +17,6 @@ from agente_sgsst.generador import (
     DocumentoNoGeneradoError,
     cargar_catalogo,
     generar_documento_individual,
-    ruta_documento,
 )
 from agente_sgsst.generation.llm_client import LLMCallError
 
@@ -229,7 +227,7 @@ def main():
                         st.success(f"¡Diagnóstico generado con éxito! Puntaje: **{pct_gen * 100:.2f}%**")
                     else:
                         st.success("¡Diagnóstico generado con éxito!")
-                except ValueError as e:
+                except (ValueError, DocumentoNoGeneradoError) as e:
                     st.error(f"No se pudo generar el diagnóstico: {e}")
 
             diag_path = rutas.ruta_diagnostico_md()
@@ -269,10 +267,10 @@ def main():
             st.subheader("Opción A: Generación Integral Completa")
             if st.button("🚀 Generar todos los documentos aplicables"):
                 with st.spinner("Generando documentos con IA y aplicando formato FT-SST-002..."):
-                    contexto = generar_diagnostico_base(contexto)
                     from agente_sgsst.generador import generar_documentos_por_capitulo
 
                     try:
+                        contexto = generar_diagnostico_base(contexto)
                         total = generar_documentos_por_capitulo(contexto)
                         st.success(f"¡Se generaron {total} documentos exitosamente!")
                     except LLMCallError as e:
@@ -296,31 +294,25 @@ def main():
             if st.button("Generar Documento Seleccionado"):
                 with st.spinner(f"Generando {doc_id_sel}..."):
                     try:
-                        success = generar_documento_individual(contexto, doc_id_sel)
+                        ruta_salida = generar_documento_individual(contexto, doc_id_sel)
                     except (LLMCallError, ValueError, DocumentoNoGeneradoError) as e:
                         st.error(f"No se generó el documento {doc_id_sel}. {e}")
                         st.stop()
                     guardar_contexto(contexto)
-                    if success:
-                        st.success(f"Documento {doc_id_sel} generado con éxito.")
-                        info = catalogo[doc_id_sel]
-                        extension = "xlsx" if info["tipo"] == "Excel" else "docx"
-                        ruta_salida = str(ruta_documento(info, extension))
-                        if os.path.exists(ruta_salida):
-                            mime = (
-                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                                if extension == "xlsx"
-                                else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                            )
-                            with open(ruta_salida, "rb") as f:
-                                st.download_button(
-                                    f"📥 Descargar {info['codigo']}.{extension}",
-                                    f,
-                                    file_name=os.path.basename(ruta_salida),
-                                    mime=mime,
-                                )
-                    else:
-                        st.error("Error al generar el documento.")
+                    st.success(f"Documento {doc_id_sel} generado con éxito.")
+                    extension = ruta_salida.suffix.lstrip(".")
+                    mime = (
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        if extension == "xlsx"
+                        else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    )
+                    with open(ruta_salida, "rb") as f:
+                        st.download_button(
+                            f"📥 Descargar {catalogo[doc_id_sel]['codigo']}.{extension}",
+                            f,
+                            file_name=ruta_salida.name,
+                            mime=mime,
+                        )
 
 
 if __name__ == "__main__":

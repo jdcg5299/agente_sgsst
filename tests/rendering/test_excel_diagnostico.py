@@ -313,7 +313,7 @@ class TestFechaDeGeneracion:
     """
 
     def test_dos_generaciones_en_dias_distintos_llevan_fecha_distinta(self, tmp_path, monkeypatch):
-        import agente_sgsst.rendering.excel_diagnostico as modulo
+        import agente_sgsst.rendering.excel_comun as modulo
 
         monkeypatch.setattr(modulo, "datetime", _RelojQueAvanza(["01/02/2026", "03/04/2026"]))
         primera = _generar(tmp_path, _respuestas_aplicables(), nombre="primero.xlsx")

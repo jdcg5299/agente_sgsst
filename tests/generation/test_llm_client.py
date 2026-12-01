@@ -109,3 +109,22 @@ def test_sin_claves_genera_directamente_en_simulado():
     salida = llm.generar_texto("pregunta")
 
     assert "Modo Simulación" in salida
+
+
+def test_gemini_por_http_devuelve_el_texto():
+    llm = LLMClient()
+    llm.provider, llm.gemini_key = "gemini", "clave-de-prueba"
+    r = mock.MagicMock(status_code=200)
+    r.json.return_value = {"candidates": [{"content": {"parts": [{"text": "Texto Gemini"}]}}]}
+    with mock.patch("agente_sgsst.generation.llm_client.requests.post", return_value=r) as post:
+        assert llm.generar_texto("pregunta") == "Texto Gemini"
+    assert post.call_args.kwargs["headers"]["x-goog-api-key"] == "clave-de-prueba"
+
+
+def test_gemini_con_error_http_lanza_error():
+    llm = LLMClient()
+    llm.provider, llm.gemini_key = "gemini", "clave-de-prueba"
+    r = mock.MagicMock(status_code=403)
+    with mock.patch("agente_sgsst.generation.llm_client.requests.post", return_value=r):
+        with pytest.raises(LLMCallError, match="HTTP 403"):
+            llm.generar_texto("pregunta")

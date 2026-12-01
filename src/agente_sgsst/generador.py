@@ -1,13 +1,14 @@
 import os
+from pathlib import Path
 import re
 import unicodedata
-from datetime import datetime
-from agente_sgsst.rendering.maquetador import get_header_ft_sst_002
+from functools import cache
 from agente_sgsst.generation.llm_client import LLMCallError, LLMClient
 from agente_sgsst.rendering.docx_plantilla import generar_docx_desde_markdown
 from agente_sgsst.rendering.excel_documento import generar_excel_documento
 from agente_sgsst.generation.prompt_registry import construir_prompt
 from agente_sgsst import rutas
+from agente_sgsst.errores import DocumentoNoGeneradoError, mensaje_no_guardado
 from agente_sgsst.contexto import capitulo_de
 from agente_sgsst.domain.catalogo import cargar_catalogo_entregables, entregables_por_capitulo
 from agente_sgsst.rendering.resultados_diagnostico import resumen_diagnostico
@@ -19,15 +20,14 @@ _LARGO_MAXIMO_NOMBRE = 50
 _CONECTORES = {"a", "al", "con", "de", "del", "el", "en", "la", "las", "los", "o", "para", "por", "y"}
 
 
-class DocumentoNoGeneradoError(RuntimeError):
-    """El documento no se pudo guardar; nunca se informa como generado (Principio XI)."""
+# Marca de los documentos generados sin IA (modo demostración, S-3): nunca pasan por reales.
+AVISO_DEMOSTRACION = (
+    "**DEMOSTRACIÓN — documento no válido.** Este contenido es de ejemplo, generado sin IA "
+    "porque no hay una clave configurada en el archivo .env. No lo use como documento del SG-SST."
+)
+PIE_DOCUMENTO = "*Documento elaborado con asistencia de IA por el Agente SG-SST (Decreto 1072 / Res. 0312).*"
 
-
-def _mensaje_no_guardado(doc_id, salida):
-    return (
-        f"No se pudo guardar el documento {doc_id} en {salida}. "
-        "Revise que la carpeta exista y que el archivo no esté abierto en Word o Excel."
-    )
+__all__ = ["DocumentoNoGeneradoError", "generar_documento_individual", "generar_documentos_por_capitulo"]
 
 
 # Catálogo: domain/catalogo.py, derivado del instrumento oficial .xls (hallazgo 5.18).
@@ -47,8 +47,12 @@ def _info(entregable):
     }
 
 
+@cache
 def cargar_catalogo():
-    """Catálogo {clave: info} en el orden del instrumento (60 numerales + complementarios)."""
+    """Catálogo {clave: info} en el orden del instrumento (60 numerales + complementarios).
+
+    Se construye una sola vez por proceso; los llamadores no deben modificarlo.
+    """
     return {clave: _info(e) for clave, e in cargar_catalogo_entregables().items()}
 
 
@@ -63,8 +67,9 @@ def documentos_aplicables_por_capitulo(capitulo):
 
 def generar_documento_individual(contexto, doc_id):
     """
-    Genera un documento individual con el LLM y lo exporta en Word (.docx) o Excel
-    (.xlsx) según la columna L del instrumento oficial (Res. 0312). No genera .md.
+    Genera un documento con el LLM y lo exporta en Word (.docx) o Excel (.xlsx) según la
+    columna L del instrumento oficial. Devuelve la ruta del archivo; si algo falla lanza
+    ValueError, LLMCallError o DocumentoNoGeneradoError (nunca devuelve un fallo silencioso).
     """
     doc_info = obtener_documento(doc_id)
     if not doc_info:
@@ -101,27 +106,13 @@ def generar_documento_individual(contexto, doc_id):
     # Si la IA falla, LLMCallError se propaga: no se escribe archivo ni se marca como generado (CE-8).
     contenido_ia = llm.generar_texto(prompt)
 
-    header = get_header_ft_sst_002(
-        doc_info["nombre"].upper(),
-        doc_info["codigo"],
-        estandar_ref,
-        empresa["razon_social"],
-        fecha=datetime.now().strftime("%d/%m/%Y"),
-        logo_path=empresa.get("logo") or None,
-    )
-
-    # Estructura final del contenido (se renderiza en memoria; no se escribe .md)
-    markdown_content = f"""# {doc_info["nombre"]}
-
-{header.strip()}
-
-{contenido_ia}
-
-{resultados_md}
-
----
-*Documento generado y certificado por Agente IA SG-SST (Decreto 1072 / Res. 0312)*
-"""
+    # La cabecera FT-SST-002 la ponen la plantilla de Word y la portada del Excel; el texto
+    # solo lleva el contenido (antes una copia en Markdown obligaba a filtrar líneas).
+    partes = [f"# {doc_info['nombre']}"]
+    if llm.provider == "simulado":
+        partes.append(AVISO_DEMOSTRACION)
+    partes += [contenido_ia, resultados_md, "---", PIE_DOCUMENTO]
+    markdown_content = "\n\n".join(p for p in partes if p)
 
     base_filename = str(ruta_documento(doc_info, ""))
     os.makedirs(os.path.dirname(base_filename), exist_ok=True)
@@ -129,19 +120,19 @@ def generar_documento_individual(contexto, doc_id):
     if doc_info["tipo"] == "Excel":
         salida = f"{base_filename}.xlsx"
         if not generar_excel_documento(markdown_content, doc_info, contexto, salida):
-            raise DocumentoNoGeneradoError(_mensaje_no_guardado(doc_id, salida))
+            raise DocumentoNoGeneradoError(mensaje_no_guardado(f"el documento {doc_id}", salida))
         print(f"Guardado Excel: {salida}")
     else:
         salida = f"{base_filename}.docx"
         if not generar_docx_desde_markdown(markdown_content, salida, doc_info, contexto):
-            raise DocumentoNoGeneradoError(_mensaje_no_guardado(doc_id, salida))
+            raise DocumentoNoGeneradoError(mensaje_no_guardado(f"el documento {doc_id}", salida))
         print(f"Guardado Word: {salida}")
 
     generados = contexto.setdefault("estado_sistema", {}).setdefault("documentos_generados", [])
     if doc_id not in generados:
         generados.append(doc_id)
 
-    return True
+    return Path(salida)
 
 
 def _nombre_corto(texto, maximo=_LARGO_MAXIMO_NOMBRE):
@@ -184,12 +175,11 @@ def generar_documentos_por_capitulo(contexto):
     generados = 0
     for doc_id in doc_ids:
         try:
-            exito = generar_documento_individual(contexto, doc_id)
+            generar_documento_individual(contexto, doc_id)
         except (LLMCallError, DocumentoNoGeneradoError) as e:
             # Hallazgo 5.22: se detiene en el primer fallo de la IA y lo informa;
             # los documentos ya generados quedan, el resto no se rellena con texto simulado.
             raise type(e)(f"Se generaron {generados} de {len(doc_ids)} documentos. {e}") from e
-        if exito:
-            generados += 1
+        generados += 1
     print(f"Total documentos generados e integrados: {generados}")
     return generados

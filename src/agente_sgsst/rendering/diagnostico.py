@@ -23,6 +23,7 @@ from datetime import datetime
 from html import escape
 
 from agente_sgsst import rutas
+from agente_sgsst.errores import DocumentoNoGeneradoError, mensaje_no_guardado
 from agente_sgsst.contexto import capitulo_de
 from agente_sgsst.domain.clasificacion import get_applicable_items
 from agente_sgsst.domain.ponderacion import (
@@ -91,10 +92,13 @@ def _fila_totales(etiqueta: str, *, valor, cumples, nocumples, noaplicas, califi
     )
 
 
+_CELDAS_VACIAS = {"cumples": "", "nocumples": "", "noaplicas": "", "calificacion": ""}
+
+
 def _valores_de_totales(totales: Totales, hay_resultado: bool) -> dict[str, str]:
     """Traduce un `Totales` del dominio a las celdas de las cuatro columnas."""
     if not hay_resultado:
-        return {"cumples": "", "nocumples": "", "noaplicas": "", "calificacion": ""}
+        return dict(_CELDAS_VACIAS)
     return {
         "cumples": _pct(totales.cumples),
         "nocumples": _pct(totales.no_cumples),
@@ -134,7 +138,7 @@ def _filas_tabla(capitulo, respuestas):
             for indice, item in enumerate(bloque.items):
                 primero = indice == 0
                 r_item = evaluado.get(item.numeral)
-                celdas = {"cumples": "", "nocumples": "", "noaplicas": "", "calificacion": ""}
+                celdas = dict(_CELDAS_VACIAS)
                 estilo = ""
                 if r_item is not None:
                     totales_item = Totales.de_item(r_item)
@@ -169,12 +173,7 @@ def _filas_tabla(capitulo, respuestas):
                     _fila_totales(
                         "PORCENTAJE TOTAL DEL ESTANDAR - pendiente de evaluación",
                         valor=_pct(bloque.valor),
-                        **{
-                            "cumples": "",
-                            "nocumples": "",
-                            "noaplicas": "",
-                            "calificacion": "",
-                        },
+                        **_CELDAS_VACIAS,
                     )
                 )
 
@@ -191,7 +190,7 @@ def _filas_tabla(capitulo, respuestas):
                 _fila_totales(
                     "SUMA TOTAL - pendiente de evaluación",
                     valor=_pct(estandar.valor_acumulado),
-                    **{"cumples": "", "nocumples": "", "noaplicas": "", "calificacion": ""},
+                    **_CELDAS_VACIAS,
                 )
             )
 
@@ -206,7 +205,7 @@ def _filas_tabla(capitulo, respuestas):
                 _fila_totales(
                     f"{etiqueta} - pendiente de evaluación",
                     valor=_pct(total_minimos_estandares()),
-                    **{"cumples": "", "nocumples": "", "noaplicas": "", "calificacion": ""},
+                    **_CELDAS_VACIAS,
                 )
             )
     else:
@@ -320,12 +319,16 @@ def generar_diagnostico_base(contexto):
 {resumen}
 """
 
-    os.makedirs(os.path.dirname(informe_path), exist_ok=True)
-    with open(informe_path, "w", encoding="utf-8") as f:
-        f.write("\n".join([line.rstrip() for line in contenido.split("\n")]))
-
     # El formato oficial de entrega del diagnóstico 0312 es Excel (.xlsx),
     # replicando el instrumento de docs/ (el .md solo se usa como vista previa web).
-    generar_excel_diagnostico(capitulo, resultado, empresa, informe_path.replace(".md", ".xlsx"))
+    xlsx_path = informe_path.replace(".md", ".xlsx")
+    try:
+        os.makedirs(os.path.dirname(informe_path), exist_ok=True)
+        with open(informe_path, "w", encoding="utf-8") as f:
+            f.write("\n".join([line.rstrip() for line in contenido.split("\n")]))
+        generar_excel_diagnostico(capitulo, resultado, empresa, xlsx_path)
+    except OSError as e:
+        # Típico en Windows: el .xlsx está abierto en Excel (PermissionError).
+        raise DocumentoNoGeneradoError(mensaje_no_guardado("el diagnóstico FT-SST-001", xlsx_path, e)) from e
 
     return contexto

@@ -68,11 +68,11 @@ Agente_SGSST/
 │   ├── main.py                   # entry point; delega en cli/main.py
 │   ├── domain/                   # clasificacion, ponderacion, catalogo + data/*.json
 │   ├── generation/               # prompt_registry, llm_client
+│   ├── errores.py                # errores mostrados al usuario
 │   ├── rendering/                # docx_plantilla, excel_documento, excel_diagnostico, diagnostico,
-│   │                             # resultados_diagnostico, maquetador, converter
-│   ├── integrations/             # gdrive_sync (INACTIVO en la etapa 1, hallazgo 5.27)
+│   │                             # resultados_diagnostico, tablas, excel_comun, maquetador
 │   └── cli/                      # main, ingesta, rut
-├── tests/                        # domain, generation, rendering, generador, empresa, cli, interfaz, integrations
+├── tests/                        # domain, generation, rendering, generador, empresa, cli, interfaz
 ├── Dockerfile, docker-compose.yml, instalar_agente_sgsst.bat, MANUAL_CLIENTE.md
 ```
 
@@ -141,7 +141,7 @@ Prioridad: **P0** bloquea uso en producción · **P1** corregir antes de escalar
 | 5.24 | P2 | `interfaz` | `main.py` y `cli/main.py` duplicados. | Un solo CLI. | — | ✅ Resuelto (2026-11-30) |
 | 5.25 | P2 | `distribucion` | `ruff format --check` fallaba en 4 archivos; trabajo sin commitear en `main`. | Formato aplicado en `chore/linea-base`. | CE-13 | ✅ Resuelto (2026-11-30) |
 | 5.26 | P2 | docs | README y árbol de §4 desalineados. | Actualizar al cierre. | — | ✅ Resuelto (2026-11-30) |
-| 5.27 | P1 | `drive` | OAuth `run_local_server` probablemente inoperable en Docker. | Verificar; si no, deshabilitar en UI y documentar. | CE-15 | ⏸️ Fuera de la etapa 1 (decisión 2026-11-30): Drive no desarrollado ni validado; retirado de web, CLI, Docker y manual. Módulo inactivo |
+| 5.27 | P1 | `drive` | OAuth `run_local_server` probablemente inoperable en Docker. | Verificar; si no, deshabilitar en UI y documentar. | CE-15 | ⏸️ Fuera de la etapa 1: Drive no desarrollado; módulo y dependencias eliminados (2026-12-01) |
 | 5.28 | P2 | `empresa` | Diseño monoempresa. | Etapa 1: rutas centralizadas; multiempresa en etapa 2. | CE-9 | Etapa 1 ✅ (rutas centralizadas); multiempresa en etapa 2 |
 | 5.29 | P2 | `diagnostico` | `_fuente` del JSON cita el nombre viejo del `.xls`. | Corregir texto. | — | ✅ Resuelto (2026-11-30) |
 
@@ -200,3 +200,18 @@ Igual que v1.0: todo cambio a las Secciones 3 y 5 requiere cita textual del art�
 
 ---
 *Fin de CONSTITUTION.md — v2.0. Reemplaza a `constitution.md` v1.0 y a la bitácora `CONSTITUTION.md` de la sesión anterior.*
+
+### Revisión de código del 2026-12-01
+
+Corregido con pruebas (`tests/generador/test_revision_codigo.py`, `tests/rendering/test_tablas_y_excel.py`,
+`tests/cli/test_ingesta_actualizar.py`, `tests/generation/test_master_prompts_ubicacion.py`):
+
+- El Word descartaba párrafos y tablas que mencionaban "Sistema de Gestión" (incluida la tabla de brechas del 2.3.1).
+- Los documentos sin clave de IA decían "certificado"; ahora llevan el aviso "DEMOSTRACIÓN — documento no válido".
+  Gemini se detecta por su clave y se llama por HTTP (la librería `google-generativeai` está descontinuada).
+- Diagnóstico con el `.xlsx` abierto en Excel: mensaje claro en vez de una traza.
+- CLI opción 4: Enter conserva cada dato y el logo; ahora permite cambiar datos existentes.
+- Filas `:---:` como datos y bordes de Excel solo a la izquierda.
+- `master_prompts.md` no se encontraba si la app se iniciaba desde otra carpeta.
+- Limpieza: se eliminan `converter.py` (sin uso desde el render con plantilla), el módulo de Google Drive y sus
+  dependencias; los lectores de tablas y utilidades de Excel quedan en un solo módulo cada uno.

@@ -3,33 +3,36 @@ from agente_sgsst.domain.clasificacion import normalizar_riesgo_arl
 _LOGO_EXTENSIONES_VALIDAS = {".png", ".jpg", ".jpeg"}
 
 
-def _capturar_riesgo_arl():
+def _capturar_riesgo_arl(actual=""):
     """Captura la clase de riesgo ARL aceptando formato romano (I-V) o numérico (1-5).
+
+    Con un valor actual, Enter lo conserva.
 
     Corrige el hallazgo 5.13: el valor canónico almacenado es el numeral romano
     (formato oficial), no el entero — así los prompts al LLM y los documentos
     generados muestran "III" en vez de "3".
     """
     while True:
-        entrada = input("Clase de Riesgo ARL (I-V o 1-5): ").strip()
+        sufijo = f" [{actual}]" if actual else ""
+        entrada = input(f"Clase de Riesgo ARL (I-V o 1-5){sufijo}: ").strip() or str(actual)
         try:
             return normalizar_riesgo_arl(entrada).value
         except ValueError as e:
             print(f"Entrada no válida. {e}")
 
 
-def _capturar_logo():
+def _capturar_logo(actual=""):
     """Captura la ruta del logo institucional (hallazgo 5.9).
 
-    Solicita la ruta de la imagen PNG/JPG. Admite vacío (Enter): se usará el
-    texto placeholder 'Logo' en el encabezado FT-SST-002.
+    Solicita la ruta de la imagen PNG/JPG. Enter conserva el logo actual (o ninguno).
     """
     import os
 
     while True:
-        ruta = input("Ruta del logo institucional (PNG/JPG, Enter para omitir): ").strip()
+        sufijo = f" [{actual}]" if actual else ""
+        ruta = input(f"Ruta del logo institucional (PNG/JPG, Enter para conservar){sufijo}: ").strip()
         if not ruta:
-            return ""
+            return actual
         if not os.path.exists(ruta):
             print("La ruta no existe. Verifique el archivo e intente de nuevo.")
             continue
@@ -65,30 +68,42 @@ def _capturar_datos_desde_rut(contexto):
     return contexto
 
 
+_CAMPOS_TEXTO = (
+    ("razon_social", "Razón Social"),
+    ("nit", "NIT"),
+    ("direccion", "Dirección"),
+    ("representante_legal", "Representante Legal"),
+    ("actividad_economica", "Actividad Económica Principal"),
+)
+
+
+def _pedir(etiqueta: str, actual: str) -> str:
+    """Pide un dato mostrando el valor actual; Enter lo conserva."""
+    sufijo = f" [{actual}]" if actual else ""
+    return input(f"{etiqueta}{sufijo}: ").strip() or actual
+
+
 def solicitar_datos_usuario(contexto):
     """Solicita los datos de la empresa de forma interactiva."""
     print("\n--- Por favor, proporcione los datos de la empresa ---")
 
-    contexto["empresa"]["logo"] = _capturar_logo()
+    empresa = contexto["empresa"]
+    empresa["logo"] = _capturar_logo(empresa.get("logo") or "")
     contexto = _capturar_datos_desde_rut(contexto)
 
-    if not contexto["empresa"]["razon_social"]:
-        contexto["empresa"]["razon_social"] = input("Razón Social: ")
-    if not contexto["empresa"]["nit"]:
-        contexto["empresa"]["nit"] = input("NIT: ")
-    if not contexto["empresa"]["direccion"]:
-        contexto["empresa"]["direccion"] = input("Dirección: ")
-    if not contexto["empresa"]["representante_legal"]:
-        contexto["empresa"]["representante_legal"] = input("Representante Legal: ")
-    if not contexto["empresa"]["actividad_economica"]:
-        contexto["empresa"]["actividad_economica"] = input("Actividad Económica Principal: ")
+    # Enter conserva el valor actual; así la opción 4 del CLI también sirve para actualizar.
+    for campo, etiqueta in _CAMPOS_TEXTO:
+        empresa[campo] = _pedir(etiqueta, empresa.get(campo) or "")
 
-    contexto["empresa"]["clase_riesgo_arl"] = _capturar_riesgo_arl()
+    empresa["clase_riesgo_arl"] = _capturar_riesgo_arl(empresa.get("clase_riesgo_arl") or "")
 
+    actual = empresa.get("total_trabajadores") or ""
     while True:
+        entrada = _pedir("Número total de trabajadores", str(actual) if actual else "")
         try:
-            contexto["empresa"]["total_trabajadores"] = int(input("Número total de trabajadores: "))
-            if contexto["empresa"]["total_trabajadores"] > 0:
+            total = int(entrada)
+            if total > 0:
+                empresa["total_trabajadores"] = total
                 break
             print("El número de trabajadores debe ser mayor a 0 (entero positivo).")
         except ValueError:

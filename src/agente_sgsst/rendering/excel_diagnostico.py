@@ -21,10 +21,11 @@ manual —que exige justificación del evaluador— se resalta en amarillo; el "
 aplica" automático de la norma (Art. 27, parágrafo 2) no se resalta.
 """
 
-from datetime import datetime
-
 from openpyxl import Workbook
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.styles import Alignment, Font, PatternFill
+from agente_sgsst.rendering.excel_comun import MARCO as _MARCO
+from agente_sgsst.rendering.excel_comun import fecha_de_hoy as _fecha_de_hoy
+from agente_sgsst.rendering.excel_comun import texto_seguro as _texto_seguro
 
 from agente_sgsst.domain.clasificacion import clasificar_nivel
 from agente_sgsst.domain.ponderacion import (
@@ -64,26 +65,6 @@ COL_NOCUMPLE = 8
 COL_NOAPLICA = 9
 COL_CALIFICA = 10
 
-# Excel interpreta como fórmula cualquier celda que empiece por =, +, - o @. Los
-# datos de la empresa vienen de un formulario de Streamlit, así que un nombre como
-# "=1+1" o "=HYPERLINK(...)" se ejecutaría al abrir el archivo. El apóstrofo es el
-# prefijo de texto que Excel reconoce y no muestra.
-_INICIO_FORMULA = ("=", "+", "-", "@")
-
-
-def _texto_seguro(valor) -> str:
-    """Neutraliza texto de usuario que Excel leería como fórmula."""
-    texto = str(valor or "")
-    if texto.startswith(_INICIO_FORMULA):
-        return f"'{texto}"
-    return texto
-
-
-def _fecha_de_hoy() -> str:
-    """Fecha de generación. Se calcula en cada llamada, no al importar el módulo."""
-    return datetime.now().strftime("%d/%m/%Y")
-
-
 _NEGRITA = Font(bold=True)
 _NEGRITA_TITULO = Font(bold=True, size=13)
 _NEGRITA_BLOQUE = Font(bold=True, size=11)
@@ -93,7 +74,6 @@ _IZQUIERDA = Alignment(horizontal="left", vertical="center", wrap_text=True)
 _ARRIBA = Alignment(horizontal="left", vertical="top", wrap_text=True)
 _GRIS = PatternFill(start_color="D9E1F2", end_color="D9E1F2", fill_type="solid")
 _AMARILLO = PatternFill(start_color="FFFF00", end_color="FFFF00", fill_type="solid")
-_MARCO = Border(*[Side(style="thin")])
 
 
 def _estilo_borde(ws, fila: int) -> None:
