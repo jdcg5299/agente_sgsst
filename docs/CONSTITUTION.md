@@ -157,7 +157,7 @@ Prioridad: **P0** bloquea uso en producción · **P1** corregir antes de escalar
 | 5.19 | **P0** | `documentos` | `plantilla_ft_sst_002.docx` conserva datos de personas reales que el código usa como anclas; el acta original con datos personales sigue versionada. | Plantilla con campos en blanco marcados `{{campo}}`; acta fuera de git. | CE-7 | ✅ Resuelto (2026-11-30); historial de git pendiente |
 | 5.20 | P1 | `empresa` | Web guarda riesgo ARL como entero y CLI como romano; `int("III")` rompe la web. Reabre 5.13. | Romano canónico al guardar; lectura tolerante. | CE-11 | ✅ Resuelto (2026-11-30) |
 | 5.21 | P1 | `interfaz` | Capítulo por defecto silencioso `"Capítulo I"` en `generador.py` y `app.py`. | Fallar con mensaje (Principio XI). | CE-12 | ✅ Resuelto (2026-11-30) |
-| 5.22 | P1 | `generacion` | Si el LLM falla se entrega texto simulado como documento generado. | Error visible, sin archivo. | CE-8 | Abierto |
+| 5.22 | P1 | `generacion` | Si el LLM falla se entrega texto simulado como documento generado. | Error visible, sin archivo. | CE-8 | ✅ Resuelto (2026-11-30) |
 | 5.23 | P1 | `catalogo` | D-014/D-060 piden a la IA redactar el diagnóstico (puede inventar puntajes); D-058–D-060 sin numeral. | 2.3.1 en Word con puntajes del motor (calificaciones de la app); D-060 fusionado; D-058/D-059 complementarios. | CE-5 | Abierto |
 | 5.24 | P2 | `interfaz` | `main.py` y `cli/main.py` duplicados. | Un solo CLI. | — | ✅ Resuelto (2026-11-30) |
 | 5.25 | P2 | `distribucion` | `ruff format --check` fallaba en 4 archivos; trabajo sin commitear en `main`. | Formato aplicado en `chore/linea-base`. | CE-13 | ✅ Resuelto (2026-11-30) |

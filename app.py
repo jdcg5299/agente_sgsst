@@ -14,6 +14,7 @@ from agente_sgsst.domain.clasificacion import RiesgoARL, clasificar_empresa, get
 from agente_sgsst.domain.ponderacion import cargar_estandares_capitulo_iii
 from agente_sgsst.rendering.diagnostico import generar_diagnostico_base
 from agente_sgsst.generador import cargar_catalogo, generar_documento_individual, ruta_documento
+from agente_sgsst.generation.llm_client import LLMCallError
 from agente_sgsst.integrations.gdrive_sync import GoogleDriveSync
 
 st.set_page_config(
@@ -267,9 +268,13 @@ def main():
                     contexto = generar_diagnostico_base(contexto)
                     from agente_sgsst.generador import generar_documentos_por_capitulo
 
-                    total = generar_documentos_por_capitulo(contexto)
+                    try:
+                        total = generar_documentos_por_capitulo(contexto)
+                        st.success(f"¡Se generaron {total} documentos exitosamente!")
+                    except LLMCallError as e:
+                        # Hallazgo 5.22: el error de la IA se muestra; no hay documentos de relleno.
+                        st.error(f"La generación se detuvo por un error de la IA. {e}")
                     guardar_contexto(contexto)
-                    st.success(f"¡Se generaron {total} documentos exitosamente!")
 
             st.subheader("Opción B: Generación Individual (Bajo Demanda)")
             catalogo = cargar_catalogo()
@@ -284,7 +289,11 @@ def main():
 
             if st.button("Generar Documento Seleccionado"):
                 with st.spinner(f"Generando {doc_id_sel}..."):
-                    success = generar_documento_individual(contexto, doc_id_sel)
+                    try:
+                        success = generar_documento_individual(contexto, doc_id_sel)
+                    except LLMCallError as e:
+                        st.error(f"No se generó el documento {doc_id_sel}. {e}")
+                        st.stop()
                     guardar_contexto(contexto)
                     if success:
                         st.success(f"Documento {doc_id_sel} generado con éxito.")
