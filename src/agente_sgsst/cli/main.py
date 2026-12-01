@@ -31,7 +31,6 @@ def mostrar_menu():
     print("3. Listar Documentos Disponibles")
     print("4. Actualizar Datos de la Empresa")
     print("5. Ver Estado Actual")
-    print("6. Sincronizar con Google Drive")
     print("0. Salir")
     print("-" * 60)
 
@@ -97,18 +96,6 @@ def menu_principal(contexto):
             except ValueError:
                 print("Capítulo: no determinado (faltan trabajadores o riesgo ARL)")
             print(f"Documentos generados: {len(contexto['estado_sistema'].get('documentos_generados', []))}")
-
-        elif opcion == "6":
-            print("\n--- SINCRONIZANDO CON GOOGLE DRIVE ---")
-            from agente_sgsst.integrations.gdrive_sync import DriveNoDisponibleError, GoogleDriveSync
-
-            try:
-                subidos = GoogleDriveSync().sincronizar_directorio()
-                print(f"Sincronización finalizada: {subidos} archivos revisados.")
-            except DriveNoDisponibleError as e:
-                print(f"Google Drive no disponible: {e}")
-            except Exception as e:
-                print(f"Error en sincronización con Google Drive: {e}")
 
         elif opcion == "0":
             print("\n¡Hasta luego!")

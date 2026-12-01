@@ -1,8 +1,9 @@
 """
 Aplicación Web Front-end con Streamlit para el Agente Inteligente SG-SST.
 Permite la configuración de empresa, diagnóstico ponderado FT-SST-001,
-generación masiva o individual de documentos normativos bajo estándar FT-SST-002,
-y sincronización con Google Drive.
+y generación masiva o individual de documentos normativos bajo estándar FT-SST-002.
+
+Google Drive no forma parte de la etapa 1 (no desarrollado ni validado): no se muestra.
 """
 
 import os
@@ -20,11 +21,6 @@ from agente_sgsst.generador import (
     ruta_documento,
 )
 from agente_sgsst.generation.llm_client import LLMCallError
-from agente_sgsst.integrations.gdrive_sync import (
-    DriveNoDisponibleError,
-    GoogleDriveSync,
-    motivo_no_disponible,
-)
 
 st.set_page_config(
     page_title="Agente SG-SST (Decreto 1072 / Res. 0312)",
@@ -49,7 +45,6 @@ def main():
             "🏢 1. Configuración de Empresa",
             "📊 2. Diagnóstico Inicial (FT-SST-001)",
             "📑 3. Generación de Documentos",
-            "☁️ 4. Google Drive",
         ],
     )
 
@@ -147,7 +142,7 @@ def main():
                 st.error(str(e))
                 st.stop()
             st.info(
-                f"Empresa: **{empresa['razon_social']}** (NIT: {empresa['nit']}) "
+                f"Empresa: **{empresa['razon_social']}** (NIT: {empresa.get('nit') or 'sin registrar'}) "
                 f"| Capítulo aplicable: **{capitulo}**"
             )
 
@@ -326,39 +321,6 @@ def main():
                                 )
                     else:
                         st.error("Error al generar el documento.")
-
-    # -------------------------------------------------------------------------
-    # 4. GOOGLE DRIVE
-    # -------------------------------------------------------------------------
-    elif menu == "☁️ 4. Google Drive":
-        st.header("Sincronización con Google Drive")
-        st.markdown(
-            "Sube automáticamente la estructura PHVA (carpeta de salida) a Google Drive mediante OAuth 2.0."
-        )
-
-        cred_file = st.file_uploader("Subir credentials.json de Google Cloud", type=["json"])
-        if cred_file is not None:
-            try:
-                rutas.ruta_credenciales_drive().write_bytes(cred_file.getbuffer())
-                st.success("¡credentials.json guardado correctamente!")
-            except OSError as e:
-                st.error(f"No se pudo guardar credentials.json: {e}")
-
-        # Hallazgo 5.27: si Drive no se puede usar aquí (p. ej. dentro de Docker sin token),
-        # se explica y se deshabilita el botón en vez de simular o colgarse.
-        motivo = motivo_no_disponible()
-        if motivo:
-            st.warning(motivo)
-
-        if st.button("☁️ Sincronizar con Google Drive", disabled=bool(motivo)):
-            with st.spinner("Sincronizando archivos..."):
-                try:
-                    subidos = GoogleDriveSync().sincronizar_directorio()
-                    st.success(f"Sincronización completada: {subidos} archivos revisados en Google Drive.")
-                except DriveNoDisponibleError as e:
-                    st.error(str(e))
-                except Exception as e:
-                    st.error(f"Error en sincronización con Google Drive: {e}")
 
 
 if __name__ == "__main__":
