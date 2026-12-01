@@ -154,7 +154,7 @@ Prioridad: **P0** bloquea uso en producción · **P1** corregir antes de escalar
 | # | Prioridad | Módulo | Hallazgo | Corrección acordada | Criterio | Estado |
 |---|:---:|---|---|---|---|---|
 | 5.18 | **P0** | `catalogo` | El catálogo (`generador.py`, `docs/catalogo_documental.md`) no sigue el `.xls` oficial desde 3.1.1: nombres corridos respecto a los numerales, numerales inexistentes (4.2.7–4.2.10, 5.1.3, 5.1.4) y numerales sin documento (3.3.2–3.3.6, 7.1.x). Reabre 5.10. | Catálogo de 60 entregables derivado del `.xls`, con clave = numeral; tipo Excel según columna L, Word en el resto. | CE-4, CE-6 | Abierto |
-| 5.19 | **P0** | `documentos` | `plantilla_ft_sst_002.docx` conserva datos de personas reales que el código usa como anclas; el acta original con datos personales sigue versionada. | Plantilla con campos en blanco marcados `{{campo}}`; acta fuera de git. | CE-7 | Abierto |
+| 5.19 | **P0** | `documentos` | `plantilla_ft_sst_002.docx` conserva datos de personas reales que el código usa como anclas; el acta original con datos personales sigue versionada. | Plantilla con campos en blanco marcados `{{campo}}`; acta fuera de git. | CE-7 | ✅ Resuelto (2026-11-30); historial de git pendiente |
 | 5.20 | P1 | `empresa` | Web guarda riesgo ARL como entero y CLI como romano; `int("III")` rompe la web. Reabre 5.13. | Romano canónico al guardar; lectura tolerante. | CE-11 | Abierto |
 | 5.21 | P1 | `interfaz` | Capítulo por defecto silencioso `"Capítulo I"` en `generador.py` y `app.py`. | Fallar con mensaje (Principio XI). | CE-12 | Abierto |
 | 5.22 | P1 | `generacion` | Si el LLM falla se entrega texto simulado como documento generado. | Error visible, sin archivo. | CE-8 | Abierto |
