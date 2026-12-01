@@ -73,13 +73,13 @@
 - [x] **5.1** `main.py` delega en `cli/main.py`; se elimina la lógica duplicada. El script `agente-sgsst` sigue funcionando.
   - Verificación: `uv run agente-sgsst` abre el menú; tests en verde.
 
-## Fase 6 — Drive en Docker (5.27, CE-15)
+## Fase 6 — Drive en Docker (5.27, CE-15) — ⏸️ retirado de la etapa 1 (S-13)
 
-- [x] **6.1** Verificar la sincronización desde el contenedor.
+- [x] **6.1** Verificar la sincronización desde el contenedor. *(Resultado: inviable dentro de Docker y con simulación falsa. Decisión del 2026-11-30: Drive no está desarrollado, se retira de web, CLI, Docker y manual; el módulo queda inactivo.)*
   - Si no funciona: detectar el modo Docker, deshabilitar el botón con una explicación y documentarlo en `MANUAL_CLIENTE.md`.
 
 ## Fase 7 — Documentación y cierre (5.26, 5.29)
 
-- [ ] **7.1** Corregir `_fuente` del JSON (nombre actual del `.xls`). Actualizar `README.md` (tests, exportaciones, árbol) y el árbol de la Constitución §4.
-- [ ] **7.2** Marcar como resueltos en la Constitución §5 los hallazgos cerrados, y los CE cumplidos en `SPEC.md`.
+- [x] **7.1** Corregir `_fuente` del JSON (nombre actual del `.xls`). Actualizar `README.md` (tests, exportaciones, árbol) y el árbol de la Constitución §4.
+- [x] **7.2** Marcar como resueltos en la Constitución §5 los hallazgos cerrados, y los CE cumplidos en `SPEC.md`.
 - [ ] **7.3** 🛑 Verificación de CE-14 en una máquina limpia con Docker Desktop (usted).

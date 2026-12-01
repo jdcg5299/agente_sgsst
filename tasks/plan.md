@@ -28,7 +28,7 @@ Fase 2  Empresa coherente ──────────────┘         
 | 3. Catálogo desde el `.xls` | 5.18, 5.23 | CE-4, CE-5, CE-6 | `catalogo`, `generacion`, `documentos` | Es el P0 de fondo. Requiere que usted revise la tabla de 60 entregables antes de codificar. |
 | 4. Generación honesta | 5.22 | CE-8 | `generacion`, `documentos`, `interfaz` | Toca las mismas funciones que la fase 3; hacerlo después evita conflictos. |
 | 5. CLI único | 5.24 | — | `interfaz` | Menor; mejor después de que el orquestador quede estable. |
-| 6. Drive en Docker | 5.27 | CE-15 | `drive` | Se verifica con la app ya corregida. |
+| 6. Drive en Docker | 5.27 | CE-15 | `drive` | Se verifica con la app ya corregida. **Resultado:** retirado de la etapa 1 (S-13). |
 | 7. Documentación y cierre | 5.26, 5.29 | CE-1–CE-3, CE-14 | docs, `distribucion` | Documenta lo que quedó, no lo que se planea. |
 
 ## 2. Decisiones técnicas

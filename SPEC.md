@@ -1,6 +1,6 @@
 # SPEC — Agente SG-SST (retrofit sobre proyecto existente)
 
-> **Estado:** v0.3 — APROBADA (v0.1 y v0.2 validadas por el dueño del proyecto el 2026-11-30). v0.3 incorpora la validación de S-6 a S-11 y la decisión S-8. Plan y tareas aprobados.
+> **Estado:** v0.4 — APROBADA. Implementación de la etapa 1 completada el 2026-11-30 (fases 0–7 de `tasks/todo.md`). Pendientes: CE-13 (CI en `main` tras integrar las ramas) y CE-14 (prueba en un PC limpio, a cargo del dueño del proyecto). Google Drive quedó fuera de la etapa 1 (S-13).
 > **Fecha:** 2026-11-30 · **Versión del paquete:** 0.2.0 · **Rama:** `main` (17 archivos sin commitear al redactar esto)
 > **Relación con otros documentos:**
 > - `docs/CONSTITUTION.md` sigue siendo la fuente de verdad **normativa** (principios I–XI, reglas de dominio, auditoría §5). Esta spec no repite esas reglas: las referencia.
@@ -62,7 +62,7 @@ Ids estables. "Código actual" ancla cada módulo al código existente.
 | `catalogo` | Registro único de entregables **derivado del `.xls`**: 60 numerales, nombre, tipo (Excel según columna L; Word en el resto), código FT-SST, carpeta PHVA, filtrado por capítulo | `clasificacion` | `generador.py` (`_CATALOGO_MAESTRO`…), `docs/catalogo_documental.md` | ❌ Numeración divergente (H-5.18) |
 | `generacion` | Registro de prompts (`master_prompts.md`) + cliente LLM multi-proveedor + modo simulado explícito | `catalogo` | `generation/prompt_registry.py`, `generation/llm_client.py`, `docs/master_prompts.md` | ⚠️ Fallback silencioso (H-5.22) |
 | `documentos` | Render Word (diseño de referencia FT-SST-002) y Excel en la carpeta PHVA de la empresa | `catalogo`, `generacion`, `empresa` | `generador.py` (orquestación), `rendering/docx_plantilla.py`, `rendering/excel_documento.py`, `rendering/maquetador.py`, `rendering/converter.py` | ⚠️ Plantilla con datos reales (H-5.19) |
-| `drive` | Sincronización opcional de la salida de una empresa con Google Drive (OAuth) | `documentos` | `integrations/gdrive_sync.py` | ⚠️ Probablemente inoperable en Docker (H-5.27) |
+| `drive` | Sincronización con Google Drive | `documentos` | `integrations/gdrive_sync.py` (inactivo) | ⏸️ Fuera de la etapa 1 (S-13): no desarrollado ni validado; requiere su propia spec |
 | `interfaz` | Web Streamlit (canal principal) y CLI (secundario) que orquestan los módulos | todos los anteriores | `app.py`, `main.py`, `cli/main.py` | ⚠️ CLI duplicado (H-5.24) |
 | `distribucion` | Empaquetado e instalación: Docker, `.bat`, `.env.example`, manual, CI | `interfaz` | `Dockerfile`, `docker-compose.yml`, `instalar_agente_sgsst.bat`, `MANUAL_CLIENTE.md`, `.github/workflows/ci.yml` | ⚠️ CI en rojo (H-5.25) |
 
@@ -202,27 +202,27 @@ Línea base medida el 2026-11-29: **173 tests en verde**, `ruff check` limpio, `
 ## 9. Criterios de éxito (verificables)
 
 **Clasificación y diagnóstico**
-- [ ] CE-1 Para cualquier (trabajadores ≥ 1, riesgo I–V) el capítulo coincide con la Constitución §3; entradas inválidas lanzan `ValueError`.
-- [ ] CE-2 El FT-SST-001 `.xlsx` pasa `test_fidelidad_instrumento.py` contra el `.xls` oficial.
-- [ ] CE-3 Una empresa Cap. III con 60 × "C" obtiene 100% y 0 filas amarillas.
+- [x] CE-1 Para cualquier (trabajadores ≥ 1, riesgo I–V) el capítulo coincide con la Constitución §3; entradas inválidas lanzan `ValueError`. — *Evidencia:* `tests/domain/test_clasificacion.py`.
+- [x] CE-2 El FT-SST-001 `.xlsx` pasa `test_fidelidad_instrumento.py` contra el `.xls` oficial. — *Evidencia:* `tests/domain/test_fidelidad_instrumento.py`.
+- [x] CE-3 Una empresa Cap. III con 60 × "C" obtiene 100% y 0 filas amarillas. — *Evidencia:* `tests/domain/test_ponderacion.py`, `tests/rendering/test_excel_diagnostico.py`.
 
 **Catálogo y documentos**
-- [ ] CE-4 El catálogo tiene **exactamente 60 entradas, una por numeral del `.xls`**, con su ítem como base del nombre; tipo **Excel** si la columna L dice Excel (27) y **Word** en los demás (33 = 26 Word + 7 vacías). Un test lo contrasta contra el `.xls`.
-- [ ] CE-5 Los 7 numerales con columna L vacía generan un **Word**. El de 2.3.1 incorpora los resultados del FT-SST-001 calculado por el motor a partir de las calificaciones diligenciadas en la app (puntajes y nivel **no** los redacta la IA).
-- [ ] CE-6 Cap. I y Cap. II generan exactamente los entregables de sus numerales aplicables (Art. 3 / Art. 9).
-- [ ] CE-7 La plantilla de diseño `docs/plantilla_ft_sst_002.docx` no contiene datos de ninguna persona ni empresa: sus campos variables están **en blanco y marcados**. Al generar, cada campo se llena con el dato diligenciado de la empresa; si no hay dato, el campo queda **en blanco** para diligenciarlo a mano (p. ej. firma). Ningún `.docx` contiene nombres o fechas ajenos a la empresa configurada.
-- [ ] CE-8 Si el LLM falla, **no se genera el documento**, no se marca como generado y la interfaz muestra el mensaje de error (proveedor, causa resumida y qué hacer).
+- [x] CE-4 El catálogo tiene **exactamente 60 entradas, una por numeral del `.xls`**, con su ítem como base del nombre; tipo **Excel** si la columna L dice Excel (27) y **Word** en los demás (33 = 26 Word + 7 vacías). Un test lo contrasta contra el `.xls`. — *Evidencia:* `tests/domain/test_catalogo_entregables.py`.
+- [x] CE-5 Los 7 numerales con columna L vacía generan un **Word**. El de 2.3.1 incorpora los resultados del FT-SST-001 calculado por el motor a partir de las calificaciones diligenciadas en la app (puntajes y nivel **no** los redacta la IA). — *Evidencia:* `tests/generador/test_generacion_honesta.py`, `tests/rendering/test_resultados_diagnostico.py`.
+- [x] CE-6 Cap. I y Cap. II generan exactamente los entregables de sus numerales aplicables (Art. 3 / Art. 9). — *Evidencia:* `tests/domain/test_catalogo_entregables.py`, `tests/generador/test_generador.py`.
+- [x] CE-7 La plantilla de diseño `docs/plantilla_ft_sst_002.docx` no contiene datos de ninguna persona ni empresa: sus campos variables están **en blanco y marcados**. Al generar, cada campo se llena con el dato diligenciado de la empresa; si no hay dato, el campo queda **en blanco** para diligenciarlo a mano (p. ej. firma). Ningún `.docx` contiene nombres o fechas ajenos a la empresa configurada. — *Evidencia:* `tests/rendering/test_plantilla_sin_datos_personales.py`, `tests/rendering/test_docx_plantilla.py`.
+- [x] CE-8 Si el LLM falla, **no se genera el documento**, no se marca como generado y la interfaz muestra el mensaje de error (proveedor, causa resumida y qué hacer). — *Evidencia:* `tests/generation/test_llm_client.py`, `tests/generador/test_generacion_honesta.py`.
 
 **Empresa e interfaz**
-- [ ] CE-9 Las rutas de datos y de salida se obtienen de un único punto del código (preparación para la etapa 2).
+- [x] CE-9 Las rutas de datos y de salida se obtienen de un único punto del código (preparación para la etapa 2). — *Evidencia:* `src/agente_sgsst/rutas.py`, `tests/empresa/test_contexto.py`.
 - [ ] CE-10 *(Etapa 2, fuera del alcance actual)* Varias empresas con datos y documentos aislados, y migración del contexto actual.
-- [ ] CE-11 Un contexto creado por el CLI abre sin error en la web y viceversa (riesgo ARL canónico en romano).
-- [ ] CE-12 Ningún flujo usa un capítulo por defecto: sin datos válidos, la generación se bloquea con un mensaje explicativo.
+- [x] CE-11 Un contexto creado por el CLI abre sin error en la web y viceversa (riesgo ARL canónico en romano). — *Evidencia:* `tests/empresa/test_contexto.py`, `tests/interfaz/test_app_web.py`.
+- [x] CE-12 Ningún flujo usa un capítulo por defecto: sin datos válidos, la generación se bloquea con un mensaje explicativo. — *Evidencia:* `tests/empresa/test_contexto.py`, `tests/generador/test_generador.py`, `tests/interfaz/test_app_web.py`.
 
 **Distribución**
-- [ ] CE-13 CI en verde en `main`.
+- [ ] CE-13 CI en verde en `main`. *(La puerta de calidad local está en verde en las ramas; falta integrarlas en `main`.)*
 - [ ] CE-14 En una máquina limpia con Docker Desktop, `instalar_agente_sgsst.bat` deja la web operativa y el flujo completo funciona en modo simulado.
-- [ ] CE-15 La sincronización con Drive funciona desde la instalación Docker, o se documenta y se deshabilita en la UI en ese modo.
+- [ ] ~~CE-15~~ *(Fuera de la etapa 1, S-13.)* Google Drive no se ofrece en la web, el CLI, Docker ni el manual.
 
 ---
 
@@ -241,7 +241,7 @@ Línea base medida el 2026-11-29: **173 tests en verde**, `ruff check` limpio, `
 | 5.24 | P2 | `interfaz` | `main.py` y `cli/main.py` son copias de la misma lógica. | `diff`: solo cambia el docstring. |
 | 5.25 | P2 | `distribucion` | CI fallaría: `ruff format --check` marca 4 archivos. 17 archivos sin commitear en `main`. | **Verificado.** |
 | 5.26 | P2 | docs | README desalineado (exporta `.md`, 163 tests, `.xls` "- 2026", árbol sin `excel_documento.py`); árbol de la Constitución §4 con rutas viejas. | Lectura cruzada. |
-| 5.27 | P1 | `drive` | OAuth con `run_local_server` no puede abrir navegador dentro del contenedor → sincronización probablemente inoperable en la "Opción A". | Por verificar en Docker. |
+| 5.27 | — | `drive` | OAuth con `run_local_server` no puede completarse dentro del contenedor, y sin credenciales se simulaba una sincronización exitosa. | ⏸️ Fuera de la etapa 1 (S-13): Drive retirado de la interfaz; el módulo queda inactivo y sin simulación. |
 | 5.28 | P2 | `empresa` | Persistencia en un único `data/contexto_empresa.json` y una única `sistema_gestion/`: **monoempresa**. Bloquea el modo "servicio del consultor" (etapa 2). En la etapa 1 solo se centralizan las rutas (CE-9). | Lectura de código. |
 | 5.29 | P2 | `diagnostico` | El campo `_fuente` del JSON cita el nombre viejo del instrumento ("…de 2019 - 2026.xls"). | Lectura del JSON. |
 
@@ -262,6 +262,7 @@ Confirmados por el dueño del proyecto:
 - S-11 El acta original con datos personales (`docs/FT- SST - 002 - Responsable…docx`) **se saca del control de versiones** (confirmado).
 
 - S-8 D-060 se **fusiona** con el Word del 2.3.1. D-058 (Informe de gestión) y D-059 (Rendición de cuentas ejecutivo) se **conservan como informes complementarios**, fuera de los 60 numerales, sin contar en el diagnóstico y construidos con datos reales.
+- S-13 **Google Drive no forma parte de la etapa 1**: no está desarrollado ni validado, así que no se muestra en la web, el CLI, Docker ni la documentación del cliente (decisión del 2026-11-30). Se especificará aparte si se retoma.
 - S-12 Los puntajes de todo documento (2.3.1 e informes complementarios) son los que calcula el motor a partir de las **calificaciones C/NC/NA diligenciadas en la app**; nunca los redacta la IA.
 
 ---
@@ -276,5 +277,7 @@ No quedan preguntas abiertas.
 
 ## 13. Próximos pasos
 
-1. ~~Plan y tareas~~ aprobados el 2026-11-30.
-2. Fase 4 (Implementación): una tarea por rama, TDD, puerta de calidad completa.
+1. Integrar en `main` la cadena de ramas de la etapa 1 y confirmar el CI (CE-13).
+2. Prueba del dueño del proyecto en un PC limpio con Docker Desktop (CE-14).
+3. Pedir al soporte de GitHub la purga de los commits huérfanos con datos personales (hallazgo 5.19).
+4. Etapa 2 (servicio del consultor, varias empresas) y Google Drive: cada uno con su propia spec.

@@ -2,10 +2,11 @@
 
 Asistente inteligente para la construcción del **Sistema de Gestión de Seguridad y Salud en el Trabajo (SG-SST)** en Colombia.
 
-Clasifica el capítulo aplicable de la Resolución 0312 de 2019, calcula el diagnóstico inicial ponderado (FT-SST-001) y lo entrega en Excel (.xlsx) replicando el instrumento oficial de la norma, genera el set documental con asistencia de un LLM, lo exporta en Markdown y Word (.docx) bajo el estándar visual FT-SST-002, lo organiza en la estructura de carpetas PHVA y, opcionalmente, lo sincroniza con Google Drive.
+Clasifica el capítulo aplicable de la Resolución 0312 de 2019, calcula el diagnóstico inicial ponderado (FT-SST-001) y lo entrega en Excel (.xlsx) replicando el instrumento oficial de la norma, genera un entregable por cada numeral del instrumento oficial (Word o Excel según su columna L) con asistencia de un LLM y el diseño de referencia FT-SST-002, y lo organiza en la estructura de carpetas PHVA.
 
 > **Normativa aplicada:** Decreto 1072 de 2015 · Resolución 0312 de 2019
 > **Fuente única de verdad:** [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md) — principios, reglas de dominio, arquitectura y auditoría del código.
+> **Especificación vigente:** [`SPEC.md`](SPEC.md) (qué se construye y cómo se verifica) · plan y tareas en [`tasks/`](tasks/).
 
 ---
 
@@ -35,12 +36,13 @@ Clasifica el capítulo aplicable de la Resolución 0312 de 2019, calcula el diag
   - Los 60 ítems de Capítulo III suman 100%.
   - Regla "No aplica": otorga el puntaje completo del ítem, siempre con justificación.
   - Sin valores por defecto silenciosos: entradas incompletas o inválidas lanzan excepción (Principio XI).
-- **Diagnóstico oficial en Excel**: el `.xlsx` replica el instrumento `docs/Diagnostico Resolucion 0312 de 2019 - 2026.xls` — 11 columnas (Ciclo, Numeral, Ítem, Criterio, Modo de verificación, Valor del ítem, Peso porcentual, Puntaje Posible ×3, Calificación), jerarquía estándar → bloque → ítems y cierre con "PORCENTAJE TOTAL DEL ESTANDAR" por bloque, "SUMA TOTAL", "SUMA TOTAL DE LOS ESTANDRES MINIMOS" y nivel del Art. 27. `tests/domain/test_fidelidad_instrumento.py` lo contrasta celda a celda contra el `.xls`, así que el texto y los pesos no pueden divergir del instrumento firmado. El `.md` queda solo como vista previa web; el diagnóstico **no** se entrega en `.docx`.
+- **Diagnóstico oficial en Excel**: el `.xlsx` replica el instrumento `docs/Diagnostico Resolucion 0312 de 2019.xls` — 11 columnas (Ciclo, Numeral, Ítem, Criterio, Modo de verificación, Valor del ítem, Peso porcentual, Puntaje Posible ×3, Calificación), jerarquía estándar → bloque → ítems y cierre con "PORCENTAJE TOTAL DEL ESTANDAR" por bloque, "SUMA TOTAL", "SUMA TOTAL DE LOS ESTANDRES MINIMOS" y nivel del Art. 27. `tests/domain/test_fidelidad_instrumento.py` lo contrasta celda a celda contra el `.xls`, así que el texto y los pesos no pueden divergir del instrumento firmado. El `.md` queda solo como vista previa web; el diagnóstico **no** se entrega en `.docx`.
+- **Catálogo derivado del instrumento oficial**: 60 entregables, uno por numeral del `.xls` (clave = numeral, p. ej. `4.2.5`), en **Excel** si la columna L dice Excel y en **Word** en los demás casos, más 2 informes complementarios (INF-01 gestión, INF-02 rendición de cuentas). `tests/domain/test_catalogo_entregables.py` lo contrasta contra el `.xls`.
 - **Generación híbrida de documentos**: plantillas + LLM, con el prompt resuelto únicamente desde `docs/master_prompts.md` (sin prompts embebidos en el código).
-- **Exportación dual**: Markdown (.md) y Word (.docx), con encabezado estandarizado FT-SST-002. La conversión a `.docx` es nativa con `python-docx` (determinista, sin depender de Pandoc).
-- **Word fiel al formato oficial**: los `.docx` se generan a partir de la plantilla `docs/plantilla_ft_sst_002.docx` (header de sección fusionado, pie `Elaboró/Revisó/Aprobó`, Times New Roman 12pt, Letter, márgenes 3 cm) con el logo, la razón social, fecha y datos de la empresa insertados dinámicamente por documento.
+- **Puntajes siempre del motor**: el informe de evaluación inicial (2.3.1) y los informes complementarios anexan la tabla de resultados calculada con las calificaciones C/NC/NA diligenciadas en la app; la IA no escribe cifras.
+- **Errores visibles**: si la IA falla o un archivo no se puede guardar, no se genera el documento, no se marca como generado y la interfaz muestra el motivo. El modo `simulado` solo se usa si se configura explícitamente o no hay clave.
+- **Word con el diseño de referencia FT-SST-002**: los `.docx` parten de `docs/plantilla_ft_sst_002.docx` (cabecera, pie `Elaboró/Revisó/Aprobó`, márgenes y fuentes). La plantilla no contiene datos de ninguna persona ni empresa: sus campos son marcas `{{campo}}` que se llenan con los datos diligenciados o quedan en blanco.
 - **Estructura de carpetas PHVA** (Planear–Hacer–Verificar–Actuar) como contrato de salida.
-- **Sincronización opcional con Google Drive** (OAuth 2.0).
 - **Multi-proveedor LLM**: Groq (por defecto), OpenAI y Gemini, con modo de simulación sin API keys.
 
 ## Cumplimiento normativo
@@ -57,64 +59,50 @@ El código vive bajo el paquete estándar `src/agente_sgsst/`, separado en capas
 
 ```
 Agente_SGSST/
-├── .env                               # NO versionado (secretos, ver Seguridad)
-├── .gitignore
-├── pyproject.toml                     # Entrada CLI: agente_sgsst.main:main
-├── Dockerfile
-├── docker-compose.yml
+├── SPEC.md                            # Especificación vigente (criterios de éxito CE-1..CE-15)
+├── tasks/                             # Plan, tareas y catálogo aprobado
+├── app.py                             # Front-end web (Streamlit), canal principal
 ├── data/
 │   ├── contexto_empresa_template.json # Plantilla de contexto (versionada)
 │   └── contexto_empresa.json          # Contexto real del runtime (NO versionado)
 ├── docs/
-│   ├── CONSTITUTION.md                # Fuente de verdad: principios, reglas, auditoría
-│   ├── master_prompts.md              # Archivo maestro de prompts (bloques ## [ID])
-│   ├── catalogo_documental.md
-│   ├── plantilla_ft_sst_002.docx      # Plantilla Word oficial (header/footer + estilos)
+│   ├── CONSTITUTION.md                # Principios, reglas, auditoría (hallazgos 5.1–5.29)
+│   ├── Diagnostico Resolucion 0312 de 2019.xls  # Instrumento oficial: fuente documental
+│   ├── master_prompts.md              # Prompts por numeral (bloques ## [1.1.1], [INF-01]…)
+│   ├── plantilla_ft_sst_002.docx      # Diseño de referencia con marcas {{campo}}
 │   └── ...                            # Normativa y explicación del negocio
-├── app.py                             # Front-end web (Streamlit)
+├── scripts/
+│   ├── demo_diagnostico.py            # Diagnóstico demo (no toca datos reales)
+│   └── limpiar_plantilla_ft_sst_002.py  # Deja la plantilla sin datos de terceros
 ├── sistema_gestion/                   # Salida generada (NO versionada)
-├── src/
-│   └── agente_sgsst/
-│   │   ├── __init__.py
-│   │   ├── main.py                    # Punto de entrada (orquestación del flujo)
-│   │   ├── generador.py               # Orquestador de catálogo y generación LLM
-│   │   ├── domain/                    # Lógica pura, sin LLM, 100% testeada
-│   │   │   ├── clasificacion.py       #   Capítulo aplicable + ítems por capítulo
-│   │   │   ├── ponderacion.py         #   Motor de ponderación (60 ítems)
-│   │   │   └── data/estandares_0312_capitulo_iii.json
-│   │   ├── generation/                # Prompts y clientes LLM
-│   │   │   ├── prompt_registry.py     #   Resolución de prompts (GENERICO o específico)
-│   │   │   └── llm_client.py          #   Cliente multi-proveedor (Groq/OpenAI/Gemini)
-│   │   ├── rendering/                 # Maquetación y exportación
-│   │   │   ├── maquetador.py          #   Encabezado FT-SST-002 (Markdown)
-│   │   │   ├── docx_plantilla.py      #   Render .docx fiel a plantilla FT-SST-002
-│   │   │   ├── converter.py           #   Markdown -> .docx (nativo python-docx, determinista)
-│   │   │   ├── excel_diagnostico.py   #   Diagnóstico FT-SST-001 .xlsx (instrumento oficial)
-│   │   │   └── diagnostico.py         #   Informe FT-SST-001 (.xlsx oficial + .md vista previa)
-│   │   ├── integrations/
-│   │   │   └── gdrive_sync.py         #   Sincronización con Google Drive (PHVA)
-│   │   └── cli/
-│   │       ├── main.py                #   Menú interactivo
-│   │       ├── ingesta.py             #   Captura de datos de la empresa
-│   │       └── rut.py                 #   Parser RUT/Cámara de Comercio (pypdf)
-└── tests/                             # pytest (163 tests)
-    ├── domain/
-    │   ├── test_clasificacion.py      # TDD del bug 5.1 (22 tests)
-    │   ├── test_ponderacion.py        # Motor de ponderación (30 tests)
-    │   └── test_fidelidad_instrumento.py  # Fidelidad al .xls oficial (16 tests)
-    ├── generation/
-    │   ├── test_prompt_registry.py    # Registro de prompts (7 tests)
-    │   └── test_llm_client.py         # Reintentos y errores del cliente LLM (4 tests)
-    ├── rendering/
-    │   ├── test_diagnostico.py        # Entrega .xlsx + paridad con el .md (18 tests)
-    │   ├── test_excel_diagnostico.py  # Instrumento oficial en .xlsx (32 tests)
-    │   ├── test_converter.py          # Conversor nativo .docx (11 tests)
-    │   ├── test_docx_plantilla.py     # Render .docx fiel a plantilla (3 tests)
-    │   └── test_maquetador.py         # Encabezado FT-SST-002 + logo (4 tests)
-    ├── cli/
-    │   └── test_rut.py                # Parser RUT/Cámara de Comercio (9 tests)
-    └── generador/
-        └── test_generador.py          # Catálogo 60 docs + filtrado por capítulo (7 tests)
+├── src/agente_sgsst/
+│   ├── main.py                        # Entry point del CLI (delega en cli/main.py)
+│   ├── rutas.py                       # Único punto de rutas de datos y salida
+│   ├── contexto.py                    # Cargar/guardar empresa; riesgo ARL en romano; capítulo
+│   ├── generador.py                   # Orquestador: catálogo + generación + exportación
+│   ├── domain/                        # Lógica pura, sin LLM
+│   │   ├── clasificacion.py           #   Capítulo aplicable + ítems por capítulo
+│   │   ├── ponderacion.py             #   Motor de ponderación (60 ítems)
+│   │   ├── catalogo.py                #   Catálogo de entregables por numeral
+│   │   └── data/                      #   estandares_0312_capitulo_iii.json, catalogo_entregables.json
+│   ├── generation/
+│   │   ├── prompt_registry.py         #   Resolución de prompts (por numeral o GENERICO)
+│   │   └── llm_client.py              #   Groq/OpenAI/Gemini; error explícito si falla
+│   ├── rendering/
+│   │   ├── docx_plantilla.py          #   Word con la plantilla FT-SST-002
+│   │   ├── excel_documento.py         #   Entregables Excel
+│   │   ├── excel_diagnostico.py       #   Diagnóstico FT-SST-001 .xlsx (instrumento oficial)
+│   │   ├── diagnostico.py             #   Diagnóstico (.xlsx oficial + .md vista previa)
+│   │   ├── resultados_diagnostico.py  #   Tabla de resultados para 2.3.1 e informes
+│   │   ├── maquetador.py              #   Encabezado FT-SST-002 (Markdown)
+│   │   └── converter.py               #   Markdown -> .docx (nativo python-docx)
+│   ├── integrations/
+│   │   └── gdrive_sync.py             #   Google Drive: INACTIVO, no forma parte de la etapa 1
+│   └── cli/
+│       ├── main.py                    #   Menú interactivo
+│       ├── ingesta.py                 #   Captura de datos de la empresa
+│       └── rut.py                     #   Parser RUT/Cámara de Comercio (pypdf)
+└── tests/                             # pytest, espejo de las capas (ver Pruebas)
 ```
 
 ## Requisitos previos
@@ -158,7 +146,9 @@ GEMINI_API_KEY=tu_clave_gemini
 | `OPENAI_API_KEY` | Una de las tres | Clave de OpenAI (modelo `gpt-4o`). |
 | `GEMINI_API_KEY` | Una de las tres | Clave de Google Gemini (modelo `gemini-1.5-pro`). |
 
-**Sin ninguna clave** el agente opera en **modo simulado**: genera contenido de ejemplo para validar el flujo completo (menú, diagnóstico, exportación) sin consumir API.
+**Sin ninguna clave** (y sin `LLM_PROVIDER`) el agente opera en **modo simulado**: genera contenido de ejemplo, marcado como tal, para validar el flujo sin consumir API.
+
+**Si se configura un proveedor y falla** (clave ausente o inválida, límite de uso, sin conexión) el documento **no se genera** y se muestra el error; nunca se rellena con texto simulado.
 
 ## Uso
 
@@ -168,7 +158,7 @@ GEMINI_API_KEY=tu_clave_gemini
 uv run streamlit run app.py
 ```
 
-La app web cubre todo el flujo: configuración de empresa (con autocompletado desde RUT en PDF y carga de logo), diagnóstico FT-SST-001 con puntaje ponderado, generación de documentos (integral o individual) y sincronización con Google Drive.
+La app web cubre todo el flujo en 3 secciones: configuración de empresa (logo, datos legales, riesgo ARL I–V, trabajadores), diagnóstico FT-SST-001 con puntaje ponderado (obligatorio antes de generar) y generación de documentos (integral o individual, por numeral).
 
 ### B. Línea de comandos (CLI)
 
@@ -191,14 +181,13 @@ El flujo automático ejecuta: ingesta de datos (si no existen) → diagnóstico 
 3. Listar Documentos Disponibles
 4. Actualizar Datos de la Empresa
 5. Ver Estado Actual
-6. Sincronizar con Google Drive
 0. Salir
 ------------------------------------------------------------
 ```
 
 ## Estructura de salida (PHVA)
 
-Cada documento generado se guarda en **Markdown y .docx** en la ubicación correspondiente del ciclo PHVA:
+Cada documento se guarda en **Word (.docx) o Excel (.xlsx)** en la carpeta PHVA que le asigna el catálogo, con nombre corto `FT-SST-XXX_Nombre.ext`:
 
 ```
 sistema_gestion/
@@ -209,31 +198,25 @@ sistema_gestion/
 │   ├── 2.1_Gestion_Salud/
 │   ├── 2.2_ATEL/
 │   ├── 2.3_Peligros_Riesgos/
-│   └── 2.4_Operacion_Seguridad/
+│   ├── 2.4_Operacion_Seguridad/
+│   └── 2.5_Emergencias/
 ├── 03_VERIFICAR/
 │   └── 3.1_Verificacion/
 ├── 04_ACTUAR/
 │   └── 4.1_Mejoramiento/
-└── 99_INFORMES_EJECUTIVOS/         # Diagnóstico FT-SST-001 (.xlsx oficial + .md vista previa), informes
+└── 99_INFORMES_EJECUTIVOS/         # Diagnóstico FT-SST-001 (.xlsx + .md vista previa), INF-01, INF-02
 ```
 
 ## Catálogo de documentos
 
-El catálogo maestro vive en `src/agente_sgsst/generador.py` (`cargar_catalogo()`). Cada documento se genera bajo demanda (opción 2) o como parte del sistema integral (opción 1), usando el prompt registrado en `docs/master_prompts.md` o el prompt `GENERICO`.
+El catálogo vive en `src/agente_sgsst/domain/data/catalogo_entregables.json` (cargado por `domain/catalogo.py`) y se aprobó en [`tasks/catalogo_propuesto.md`](tasks/catalogo_propuesto.md), donde está la tabla completa de los 60 entregables. Reglas:
 
-| ID | Documento | Estándar | Carpeta |
-|---|---|---|---|
-| D-001 | Acta de Asignación del Responsable SST | 1.1.1 | 1.1_Recursos |
-| D-002 | Manual de funciones con responsabilidades SST | 1.1.2 | 1.1_Recursos |
-| D-003 | Presupuesto anual de SST | 1.1.3 | 1.1_Recursos |
-| D-004 | Certificado de afiliación al Sistema de Seguridad Social | 1.1.4 | 1.1_Recursos |
-| D-012 | Política de SST | 2.1.1 | 1.2_Gestion_Integral |
-| D-013 | Fichas de objetivos de SST | 2.2.1 | 1.2_Gestion_Integral |
-| D-014 | Evaluación Inicial SG-SST (FT-SST-001) | 2.3.1 | 99_INFORMES_EJECUTIVOS |
-| D-015 | Plan Anual de Trabajo | 2.4.1 | 1.2_Gestion_Integral |
-| D-018 | Matriz de requisitos legales | 2.7.1 | 1.2_Gestion_Integral |
-| D-036 | Matriz IPARV (GTC 45) | 4.1.1 | 2.3_Peligros_Riesgos |
-| D-044 | Plan de Emergencias | 4.2.5 | 2.4_Operacion_Seguridad |
+- **Clave = numeral** del instrumento oficial; los informes complementarios usan `INF-01` e `INF-02`.
+- **Tipo**: Excel si la columna L del `.xls` dice Excel (27); Word si dice Word o está vacía (33).
+- **Códigos**: FT-SST-001 es la evaluación inicial (2.3.1), FT-SST-002 el acta del responsable (1.1.1); el resto sigue el orden de los numerales (FT-SST-003 a FT-SST-062).
+- **Por capítulo**: Cap. I = 7 numerales + 2.3.1 + 2 informes (10); Cap. II = 21 + 3 (24); Cap. III = 62.
+
+`docs/catalogo_documental.md` es histórico y no se usa.
 
 ## Comandos rápidos con Make
 
@@ -259,13 +242,14 @@ uv run pytest        # o: make test
 uv run ruff check .  # o: make lint
 ```
 
-La suite cubre:
+La suite (299 tests al 2026-11-30) cubre:
 
-- **`tests/domain/`** → clasificación de capítulo y motor de ponderación (68 tests: 22 clasificación + 30 ponderación + 16 de fidelidad al instrumento oficial, TDD de los hallazgos P0 5.1 y 5.3).
-- **`tests/generation/`** → registro de prompts y cliente LLM (11 tests, hallazgo P0 5.5 + reintentos 429).
-- **`tests/rendering/`** → conversión determinista Markdown → .docx, diagnóstico .xlsx oficial, encabezado FT-SST-002, logo y plantilla Word (68 tests, hallazgos P1 5.6, 5.7, 5.8, 5.9 + `docx_plantilla`).
-- **`tests/cli/`** → parser de RUT / Cámara de Comercio (9 tests, Fase 1.2).
-- **`tests/generador/`** → catálogo de 60 documentos y filtrado por capítulo (7 tests, hallazgos 5.10 y 5.11).
+- **`tests/domain/`** (139) → clasificación, motor de ponderación, fidelidad del diagnóstico y del catálogo contra el `.xls` oficial.
+- **`tests/generation/`** (21) → registro de prompts por numeral y cliente LLM (errores explícitos, reintentos 429).
+- **`tests/rendering/`** (85) → diagnóstico .xlsx, Word con plantilla sin datos de terceros, Excel de entregables, tabla de resultados.
+- **`tests/generador/`** (17) → catálogo expuesto, filtrado por capítulo, fallos de IA o de guardado sin documentos de relleno.
+- **`tests/empresa/`** (13) → contexto, riesgo ARL canónico, capítulo sin valor por defecto, rutas.
+- **`tests/cli/`** (10), **`tests/interfaz/`** (5, pruebas de humo de la web) y **`tests/integrations/`** (9, módulo de Drive inactivo).
 
 Cada fix del backlog en [`docs/CONSTITUTION.md` §5](docs/CONSTITUTION.md) exige un test que reproduzca el bug original antes de la corrección (definición de "hecho", §9).
 
@@ -281,8 +265,7 @@ docker compose up -d --build
 docker compose run --rm agente-sgsst python -m agente_sgsst.main
 ```
 
-El `docker-compose.yml` monta `.env`, `data/`, `sistema_gestion/`, `credentials.json`
-y `token.pickle`, y publica el puerto solo en `127.0.0.1` (esta PC).
+El `docker-compose.yml` monta `.env`, `data/` y `sistema_gestion/`, y publica el puerto solo en `127.0.0.1` (esta PC).
 
 ## Despliegue para el cliente (Opción A — local)
 
@@ -295,7 +278,7 @@ Para entregar la aplicación a un cliente que la ejecutará en un computador pro
    (requiere [Docker Desktop](https://www.docker.com/products/docker-desktop/)).
    Construye la imagen, crea `.env` desde `.env.example` y abre `http://localhost:8501`.
 3. El cliente añade su propia `GROQ_API_KEY` en `.env` (sin clave opera en modo
-   simulado) y, opcionalmente, `credentials.json` para Google Drive.
+   simulado, solo para demostración).
 4. Respaldos: copiar periódicamente `data\` y `sistema_gestion\`.
 
 Instrucciones de operación para el cliente: [`MANUAL_CLIENTE.md`](MANUAL_CLIENTE.md).
@@ -305,7 +288,8 @@ Instrucciones de operación para el cliente: [`MANUAL_CLIENTE.md`](MANUAL_CLIENT
 En cumplimiento del Principio X de [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md), **nunca se versionan**:
 
 - `.env` (claves de API y proveedor LLM)
-- `credentials.json` y `token.pickle` (credenciales OAuth de Google Drive)
+- `credentials.json` y `token.pickle` (credenciales OAuth; Google Drive no forma parte de la etapa 1)
+- documentos reales con datos personales en `docs/` (p. ej. actas firmadas)
 - `data/contexto_empresa.json` (NIT y datos reales de la empresa)
 - `sistema_gestion/` (documentos generados con datos de empresa)
 
@@ -313,12 +297,11 @@ El `.gitignore` los excluye explícitamente. No ejecutes `git add -A` sin revisa
 
 ## Proyectos pendientes
 
-El backlog de [`docs/CONSTITUTION.md` §5](docs/CONSTITUTION.md) (hallazgos 5.1–5.17) está **resuelto y verificado** con tests. Hitos recientes:
+Los hallazgos 5.1–5.29 de [`docs/CONSTITUTION.md` §5](docs/CONSTITUTION.md) están resueltos, salvo:
 
-- **Diagnóstico oficial en Excel (FT-SST-001)**: `.xlsx` con las 11 columnas y pesos del instrumento Res. 0312 (motor de ponderación para los 3 capítulos, hallazgos 5.3, 5.4 y 5.17).
-- **Conversión .docx determinista**: `converter.py` es nativo `python-docx` y ya no depende de Pandoc ni de `reference_doc` (sin riesgo de PII, hallazgos 5.6 y 5.7).
-
-No hay hallazgos P0/P1 abiertos. La recomendación pendiente de la Sección 7 (generación `docx` directa vía skill en vez del parser línea por línea) se concretó como conversor nativo determinista. Los nuevos hallazgos se registran en [`docs/CONSTITUTION.md` §5](docs/CONSTITUTION.md).
+- **Google Drive (5.27)**: no desarrollado ni validado; retirado de la interfaz en la etapa 1. Requiere su propia especificación.
+- **Servicio del consultor (etapa 2, 5.28)**: varias empresas con datos y documentos aislados. Las rutas ya están centralizadas en `rutas.py`.
+- **Verificación en equipo limpio (CE-14)**: instalar con `instalar_agente_sgsst.bat` en un PC con Docker Desktop y recorrer el flujo completo.
 
 ## Licencia
 

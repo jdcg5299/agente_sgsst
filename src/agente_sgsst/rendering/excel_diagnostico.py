@@ -1,7 +1,7 @@
 """Generador del Diagnóstico FT-SST-001 en Excel (.xlsx), formato oficial Res. 0312/2019.
 
 Replica la estructura del instrumento oficial que se entrega como
-`docs/Diagnostico Resolucion 0312 de 2019 - 2026.xls` (hoja "Diagnostico inicial"):
+`docs/Diagnostico Resolucion 0312 de 2019.xls` (hoja "Diagnostico inicial"):
 cabecera de formato, jerarquía estándar → grupo → ítems del ciclo PHVA, y la
 matriz de estándares con las 11 columnas del instrumento:
 
