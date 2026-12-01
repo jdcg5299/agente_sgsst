@@ -1,6 +1,6 @@
 # SPEC — Agente SG-SST (retrofit sobre proyecto existente)
 
-> **Estado:** v0.4 — APROBADA. Implementación de la etapa 1 completada el 2026-11-30 (fases 0–7 de `tasks/todo.md`). Pendientes: CE-13 (CI en `main` tras integrar las ramas) y CE-14 (prueba en un PC limpio, a cargo del dueño del proyecto). Google Drive quedó fuera de la etapa 1 (S-13).
+> **Estado:** v0.4 — APROBADA. Implementación de la etapa 1 completada el 2026-11-30 (fases 0–7 de `tasks/todo.md`). Integrada en `main` (PR #1, CI en verde). Pendiente: CE-14 (prueba en un PC limpio, a cargo del dueño del proyecto). Google Drive quedó fuera de la etapa 1 (S-13).
 > **Fecha:** 2026-11-30 · **Versión del paquete:** 0.2.0 · **Rama:** `main` (17 archivos sin commitear al redactar esto)
 > **Relación con otros documentos:**
 > - `docs/CONSTITUTION.md` sigue siendo la fuente de verdad **normativa** (principios I–XI, reglas de dominio, auditoría §5). Esta spec no repite esas reglas: las referencia.
@@ -220,7 +220,7 @@ Línea base medida el 2026-11-29: **173 tests en verde**, `ruff check` limpio, `
 - [x] CE-12 Ningún flujo usa un capítulo por defecto: sin datos válidos, la generación se bloquea con un mensaje explicativo. — *Evidencia:* `tests/empresa/test_contexto.py`, `tests/generador/test_generador.py`, `tests/interfaz/test_app_web.py`.
 
 **Distribución**
-- [ ] CE-13 CI en verde en `main`. *(La puerta de calidad local está en verde en las ramas; falta integrarlas en `main`.)*
+- [x] CE-13 CI en verde en `main`. — *Evidencia:* PR #1 integrado el 2026-12-01 con CI en verde en el PR y en `main`.
 - [ ] CE-14 En una máquina limpia con Docker Desktop, `instalar_agente_sgsst.bat` deja la web operativa y el flujo completo funciona en modo simulado.
 - [ ] ~~CE-15~~ *(Fuera de la etapa 1, S-13.)* Google Drive no se ofrece en la web, el CLI, Docker ni el manual.
 
@@ -277,7 +277,7 @@ No quedan preguntas abiertas.
 
 ## 13. Próximos pasos
 
-1. Integrar en `main` la cadena de ramas de la etapa 1 y confirmar el CI (CE-13).
+1. ~~Integrar en `main` y confirmar el CI (CE-13)~~ — hecho el 2026-12-01 (PR #1).
 2. Prueba del dueño del proyecto en un PC limpio con Docker Desktop (CE-14).
 3. Pedir al soporte de GitHub la purga de los commits huérfanos con datos personales (hallazgo 5.19).
 4. Etapa 2 (servicio del consultor, varias empresas) y Google Drive: cada uno con su propia spec.
