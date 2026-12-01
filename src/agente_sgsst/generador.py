@@ -1,4 +1,6 @@
 import os
+import re
+import unicodedata
 from datetime import datetime
 from agente_sgsst.rendering.maquetador import get_header_ft_sst_002
 from agente_sgsst.generation.llm_client import LLMCallError, LLMClient
@@ -11,6 +13,22 @@ from agente_sgsst.domain.catalogo import cargar_catalogo_entregables, entregable
 from agente_sgsst.rendering.resultados_diagnostico import resumen_diagnostico
 
 llm = LLMClient()
+
+# Límite del nombre (sin código ni extensión) para no rebasar MAX_PATH en Windows.
+_LARGO_MAXIMO_NOMBRE = 50
+_CONECTORES = {"a", "al", "con", "de", "del", "el", "en", "la", "las", "los", "o", "para", "por", "y"}
+
+
+class DocumentoNoGeneradoError(RuntimeError):
+    """El documento no se pudo guardar; nunca se informa como generado (Principio XI)."""
+
+
+def _mensaje_no_guardado(doc_id, salida):
+    return (
+        f"No se pudo guardar el documento {doc_id} en {salida}. "
+        "Revise que la carpeta exista y que el archivo no esté abierto en Word o Excel."
+    )
+
 
 # Catálogo: domain/catalogo.py, derivado del instrumento oficial .xls (hallazgo 5.18).
 # La clave de cada documento es el numeral de la Res. 0312 ("4.2.5") o "INF-01"/"INF-02".
@@ -111,12 +129,12 @@ def generar_documento_individual(contexto, doc_id):
     if doc_info["tipo"] == "Excel":
         salida = f"{base_filename}.xlsx"
         if not generar_excel_documento(markdown_content, doc_info, contexto, salida):
-            return False
+            raise DocumentoNoGeneradoError(_mensaje_no_guardado(doc_id, salida))
         print(f"Guardado Excel: {salida}")
     else:
         salida = f"{base_filename}.docx"
         if not generar_docx_desde_markdown(markdown_content, salida, doc_info, contexto):
-            return False
+            raise DocumentoNoGeneradoError(_mensaje_no_guardado(doc_id, salida))
         print(f"Guardado Word: {salida}")
 
     generados = contexto.setdefault("estado_sistema", {}).setdefault("documentos_generados", [])
@@ -126,9 +144,30 @@ def generar_documento_individual(contexto, doc_id):
     return True
 
 
+def _nombre_corto(texto, maximo=_LARGO_MAXIMO_NOMBRE):
+    """ASCII sin tildes ni signos, palabras unidas por "_", recortado en un límite de palabra."""
+    ascii_ = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode("ascii")
+    palabras = re.findall(r"[A-Za-z0-9]+", ascii_)
+    nombre = ""
+    for palabra in palabras:
+        candidato = f"{nombre}_{palabra}" if nombre else palabra
+        if len(candidato) > maximo:
+            break
+        nombre = candidato
+    # Un recorte no debe terminar en un conector suelto ("..._afiliacion_al").
+    partes = nombre.split("_")
+    while len(partes) > 1 and partes[-1].lower() in _CONECTORES:
+        partes.pop()
+    return "_".join(partes)
+
+
 def ruta_documento(doc_info, extension):
-    """Ruta de salida de un documento del catálogo (sin extensión si `extension` es vacía)."""
-    nombre = f"{doc_info['codigo']}_{doc_info['nombre'].replace(' ', '_')}"
+    """Ruta de salida de un documento del catálogo (sin extensión si `extension` es vacía).
+
+    El nombre es corto y ASCII: con los nombres completos la ruta superaba el límite de
+    260 caracteres de Windows y el archivo no se guardaba.
+    """
+    nombre = f"{doc_info['codigo']}_{_nombre_corto(doc_info['nombre'])}"
     if extension:
         nombre = f"{nombre}.{extension}"
     return rutas.ruta_salida() / doc_info["carpeta"] / nombre
@@ -146,10 +185,10 @@ def generar_documentos_por_capitulo(contexto):
     for doc_id in doc_ids:
         try:
             exito = generar_documento_individual(contexto, doc_id)
-        except LLMCallError as e:
+        except (LLMCallError, DocumentoNoGeneradoError) as e:
             # Hallazgo 5.22: se detiene en el primer fallo de la IA y lo informa;
             # los documentos ya generados quedan, el resto no se rellena con texto simulado.
-            raise LLMCallError(f"Se generaron {generados} de {len(doc_ids)} documentos. {e}") from e
+            raise type(e)(f"Se generaron {generados} de {len(doc_ids)} documentos. {e}") from e
         if exito:
             generados += 1
     print(f"Total documentos generados e integrados: {generados}")
