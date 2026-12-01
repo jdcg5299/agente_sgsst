@@ -7,15 +7,15 @@
 
 ## Fase 0 — Línea base limpia (5.25)
 
-- [ ] **0.1** Pasar el trabajo sin commitear de `main` a la rama `chore/linea-base` y aplicar `ruff format`.
+- [x] **0.1** Pasar el trabajo sin commitear de `main` a la rama `chore/linea-base` y aplicar `ruff format`.
   - Aceptación: `main` sin cambios locales; la rama contiene los 17 archivos modificados más `SPEC.md` y `tasks/`; la puerta de calidad está en verde.
   - Verificación: `git status` en `main` limpio; puerta de calidad.
   - Archivos: los 4 que marca `ruff format --check` (incluye `generador.py`).
   - ⚠️ Requiere su autorización para hacer el commit.
-- [ ] **0.2** Borrar la salida de pruebas en `sistema_gestion/` (S-10).
+- [x] **0.2** Borrar la salida de pruebas en `sistema_gestion/` (S-10).
   - Aceptación: `sistema_gestion/` vacía. Carpeta no versionada, así que no hay cambios en git.
   - Verificación: `ls sistema_gestion`.
-- [ ] **0.3** Agregar los hallazgos 5.18–5.29 a `docs/CONSTITUTION.md` §5, marcados como abiertos.
+- [x] **0.3** Agregar los hallazgos 5.18–5.29 a `docs/CONSTITUTION.md` §5, marcados como abiertos.
   - Aceptación: cada hallazgo con prioridad, módulo, evidencia y criterio de la spec.
   - Archivos: `docs/CONSTITUTION.md`.
 

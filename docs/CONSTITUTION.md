@@ -146,6 +146,26 @@ Prioridad: **P0** bloquea uso en producción · **P1** corregir antes de escalar
 | 5.10 | ✅ Resuelto (2026-09-13) | Catálogo completo con los 60 documentos desde `docs/catalogo_documental.md`; códigos `FT-SST-XXX` normalizados (FT-SST-001 Diagnóstico, FT-SST-002 Acta del Responsable) |
 | 5.11 | ✅ Resuelto (2026-09-13) | `documentos_aplicables_por_capitulo()` filtra estricto por capítulo (Cap I=11, Cap II=25, Cap III=60) usando `get_applicable_items()`; siempre incluye Diagnóstico e informes ejecutivos |
 
+### Hallazgos 5.18–5.29 — auditoría de retrofit (2026-11-30)
+
+> Detalle, evidencia y criterios de éxito en `SPEC.md` §9–§10; tareas en `tasks/todo.md`.
+> Prioridades reinterpretadas para la etapa 1 (instalación del cliente, una empresa).
+
+| # | Prioridad | Módulo | Hallazgo | Corrección acordada | Criterio | Estado |
+|---|:---:|---|---|---|---|---|
+| 5.18 | **P0** | `catalogo` | El catálogo (`generador.py`, `docs/catalogo_documental.md`) no sigue el `.xls` oficial desde 3.1.1: nombres corridos respecto a los numerales, numerales inexistentes (4.2.7–4.2.10, 5.1.3, 5.1.4) y numerales sin documento (3.3.2–3.3.6, 7.1.x). Reabre 5.10. | Catálogo de 60 entregables derivado del `.xls`, con clave = numeral; tipo Excel según columna L, Word en el resto. | CE-4, CE-6 | Abierto |
+| 5.19 | **P0** | `documentos` | `plantilla_ft_sst_002.docx` conserva datos de personas reales que el código usa como anclas; el acta original con datos personales sigue versionada. | Plantilla con campos en blanco marcados `{{campo}}`; acta fuera de git. | CE-7 | Abierto |
+| 5.20 | P1 | `empresa` | Web guarda riesgo ARL como entero y CLI como romano; `int("III")` rompe la web. Reabre 5.13. | Romano canónico al guardar; lectura tolerante. | CE-11 | Abierto |
+| 5.21 | P1 | `interfaz` | Capítulo por defecto silencioso `"Capítulo I"` en `generador.py` y `app.py`. | Fallar con mensaje (Principio XI). | CE-12 | Abierto |
+| 5.22 | P1 | `generacion` | Si el LLM falla se entrega texto simulado como documento generado. | Error visible, sin archivo. | CE-8 | Abierto |
+| 5.23 | P1 | `catalogo` | D-014/D-060 piden a la IA redactar el diagnóstico (puede inventar puntajes); D-058–D-060 sin numeral. | 2.3.1 en Word con puntajes del motor (calificaciones de la app); D-060 fusionado; D-058/D-059 complementarios. | CE-5 | Abierto |
+| 5.24 | P2 | `interfaz` | `main.py` y `cli/main.py` duplicados. | Un solo CLI. | — | Abierto |
+| 5.25 | P2 | `distribucion` | `ruff format --check` fallaba en 4 archivos; trabajo sin commitear en `main`. | Formato aplicado en `chore/linea-base`. | CE-13 | ✅ Resuelto (2026-11-30) |
+| 5.26 | P2 | docs | README y árbol de §4 desalineados. | Actualizar al cierre. | — | Abierto |
+| 5.27 | P1 | `drive` | OAuth `run_local_server` probablemente inoperable en Docker. | Verificar; si no, deshabilitar en UI y documentar. | CE-15 | Por verificar |
+| 5.28 | P2 | `empresa` | Diseño monoempresa. | Etapa 1: rutas centralizadas; multiempresa en etapa 2. | CE-9 | Abierto |
+| 5.29 | P2 | `diagnostico` | `_fuente` del JSON cita el nombre viejo del `.xls`. | Corregir texto. | — | Abierto |
+
 ---
 
 ## 6. Reglas de negocio pendientes de implementar
