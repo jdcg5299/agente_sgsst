@@ -1,7 +1,7 @@
-# Catálogo propuesto de entregables (tarea 3.1) — PARA REVISIÓN
+# Catálogo de entregables (tarea 3.1) — APROBADO
 
 > **Fuente:** `docs/Diagnostico Resolucion 0312 de 2019.xls` (ítem y columna L) · **Fecha:** 2026-11-30
-> **Estado:** ⏳ pendiente de aprobación del dueño del proyecto. No se codifica hasta aprobarla.
+> **Estado:** ✅ aprobado por el dueño del proyecto el 2026-11-30, con las tres propuestas de abajo.
 
 ## Reglas aplicadas
 
@@ -11,7 +11,7 @@
 - **Código:** se conservan FT-SST-001 (evaluación inicial) y FT-SST-002 (acta del responsable). El resto se numera en el orden de los numerales.
 - **Cambio:** ✏️ = el nombre cambia respecto al catálogo actual (casi siempre por el desfase del hallazgo 5.18) · ➕ = numeral que hoy no tiene documento.
 
-## Puntos que necesitan su decisión
+## Decisiones (aprobadas según la propuesta)
 
 1. **2.3.1 para Cap. I y II.** En la norma, el 2.3.1 solo es obligatorio en Cap. III, pero la app calcula el diagnóstico para todas las empresas. **Propuesta:** generar el informe de evaluación inicial para **todos** los capítulos, como hoy.
 2. **4.2.6.** En el `.xls`, el *ítem* de 4.2.6 repite el texto de mantenimiento, pero su *criterio* habla de entrega de EPP (así viene en el instrumento oficial). **Propuesta:** nombrarlo por el criterio: "Registro de entrega y reposición de EPP".
