@@ -70,8 +70,12 @@ def test_documento_de_demostracion_queda_marcado(contexto, tmp_path, monkeypatch
     assert "certificado" not in contenido.lower()
 
 
-def test_documento_real_no_dice_certificado(contexto, tmp_path):
-    with mock.patch.object(generador.llm, "generar_texto", return_value="Contenido real."):
+def test_documento_real_no_dice_certificado(contexto, tmp_path, monkeypatch):
+    # Proveedor real explícito: la prueba no depende de que haya una clave en el .env local.
+    real = LLMClient()
+    real.provider = "groq"
+    monkeypatch.setattr(generador, "llm", real)
+    with mock.patch.object(real, "generar_texto", return_value="Contenido real."):
         generador.generar_documento_individual(contexto, "2.1.1")
     (ruta,) = list(tmp_path.rglob("FT-SST-013_*.docx"))
     contenido = _texto_docx(ruta)
