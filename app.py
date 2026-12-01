@@ -274,6 +274,8 @@ def main():
                     except LLMCallError as e:
                         # Hallazgo 5.22: el error de la IA se muestra; no hay documentos de relleno.
                         st.error(f"La generación se detuvo por un error de la IA. {e}")
+                    except ValueError as e:
+                        st.error(str(e))
                     guardar_contexto(contexto)
 
             st.subheader("Opción B: Generación Individual (Bajo Demanda)")
@@ -291,7 +293,7 @@ def main():
                 with st.spinner(f"Generando {doc_id_sel}..."):
                     try:
                         success = generar_documento_individual(contexto, doc_id_sel)
-                    except LLMCallError as e:
+                    except (LLMCallError, ValueError) as e:
                         st.error(f"No se generó el documento {doc_id_sel}. {e}")
                         st.stop()
                     guardar_contexto(contexto)

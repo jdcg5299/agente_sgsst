@@ -51,7 +51,9 @@ def ruta_plantilla() -> str:
 def _valores_marcas(doc_info, empresa, responsable_sst, fecha_str) -> dict:
     """Valor de cada marca a partir de los datos diligenciados; sin dato, cadena vacía (CE-7)."""
     estandar = str(doc_info["estandar"]).strip()
-    if not estandar.upper().startswith("E"):
+    if estandar.upper() in ("", "N/A"):
+        estandar = "N/A"  # informes complementarios: no corresponden a un numeral
+    elif not estandar.upper().startswith("E"):
         estandar = f"E{estandar}"
 
     nombre_resp = (responsable_sst.get("nombre") or "").strip()

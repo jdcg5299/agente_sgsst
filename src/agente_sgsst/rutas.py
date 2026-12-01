@@ -17,6 +17,7 @@ CARPETAS_PHVA = (
     "02_HACER/2.2_ATEL",
     "02_HACER/2.3_Peligros_Riesgos",
     "02_HACER/2.4_Operacion_Seguridad",
+    "02_HACER/2.5_Emergencias",
     "03_VERIFICAR/3.1_Verificacion",
     "04_ACTUAR/4.1_Mejoramiento",
     "99_INFORMES_EJECUTIVOS",

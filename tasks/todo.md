@@ -48,17 +48,17 @@
 
 - [x] **3.1** 🛑 **Punto de control.** Generar `tasks/catalogo_propuesto.md` con los 60 numerales: numeral, ítem del `.xls`, nombre propuesto, tipo (Word/Excel), carpeta PHVA, código FT-SST y capítulos donde aplica.
   - Aceptación: **usted aprueba la tabla**. S-8 decidido: D-060 se fusiona con 2.3.1; D-058 y D-059 quedan como complementarios.
-- [ ] **3.2** Test de fidelidad: el catálogo tiene 60 entradas; el tipo coincide con la columna L del `.xls` (vacía equivale a Word).
+- [x] **3.2** Test de fidelidad: el catálogo tiene 60 entradas; el tipo coincide con la columna L del `.xls` (vacía equivale a Word).
   - Archivos: `tests/domain/test_catalogo_entregables.py`.
-- [ ] **3.3** Crear `domain/data/catalogo_entregables.json` y `domain/catalogo.py` (carga y filtrado por capítulo) a partir de la tabla aprobada.
+- [x] **3.3** Crear `domain/data/catalogo_entregables.json` y `domain/catalogo.py` (carga y filtrado por capítulo) a partir de la tabla aprobada.
   - Aceptación: test 3.2 en verde; Cap. I = 7 entregables y Cap. II = 21, con los numerales de `clasificacion.py` (CE-6).
-- [ ] **3.4** `generador.py`: reemplazar `_CATALOGO_MAESTRO`, `_TIPO_DOCUMENTO` y `_ESTRUCTURA_EXCEL` (claves `D-0xx`) por el catálogo de dominio con clave numeral. Ajustar app y CLI.
+- [x] **3.4** `generador.py`: reemplazar `_CATALOGO_MAESTRO`, `_TIPO_DOCUMENTO` y `_ESTRUCTURA_EXCEL` (claves `D-0xx`) por el catálogo de dominio con clave numeral. Ajustar app y CLI.
   - Aceptación: tests de `tests/generador/` reescritos a numerales y en verde.
-- [ ] **3.5** `docs/master_prompts.md` y `generation/prompt_registry.py`: bloques por numeral. `_PROPOSITOS` y `_COLUMNAS_EXCEL` pasan a numeral.
+- [x] **3.5** `docs/master_prompts.md` y `generation/prompt_registry.py`: bloques por numeral. `_PROPOSITOS` y `_COLUMNAS_EXCEL` pasan a numeral.
   - Aceptación: `tests/generation/` en verde; cada numeral resuelve un prompt (propio o genérico).
-- [ ] **3.6** Word del 2.3.1 con los resultados del motor de ponderación (CE-5, 5.23).
+- [x] **3.6** Word del 2.3.1 con los resultados del motor de ponderación (CE-5, 5.23).
   - Aceptación: test que compara puntaje total, nivel y puntaje por estándar del `.docx` con `calcular_diagnostico`; el prompt no pide cifras a la IA.
-- [ ] **3.7** Informes complementarios según la decisión S-8. Si se conservan: fuera de los 60 numerales y construidos con datos reales.
+- [x] **3.7** Informes complementarios según la decisión S-8. Si se conservan: fuera de los 60 numerales y construidos con datos reales.
 - [ ] **3.8** Verificación manual: generar los sets completos Cap. I, II y III en modo `simulado` y revisar nombres, numerales y encabezados.
 
 ## Fase 4 — Generación honesta (5.22, CE-8)

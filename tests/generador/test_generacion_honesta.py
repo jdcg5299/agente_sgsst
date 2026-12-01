@@ -27,12 +27,13 @@ def _archivos(tmp_path):
 def test_fallo_de_ia_no_escribe_archivo_ni_lo_marca(contexto, tmp_path):
     with mock.patch.object(generador.llm, "generar_texto", side_effect=LLMCallError("Groq falló (HTTP 500)")):
         with pytest.raises(LLMCallError, match="HTTP 500"):
-            generador.generar_documento_individual(contexto, "D-012")
+            generador.generar_documento_individual(contexto, "2.1.1")
     assert _archivos(tmp_path) == []
     assert contexto["estado_sistema"]["documentos_generados"] == []
 
 
 def test_fallo_en_lote_se_detiene_e_informa_cuantos_se_generaron(contexto, tmp_path):
+    _calificar(contexto)
     llamadas = {"n": 0}
 
     def _texto(prompt, *a, **k):
@@ -49,6 +50,50 @@ def test_fallo_en_lote_se_detiene_e_informa_cuantos_se_generaron(contexto, tmp_p
 
 def test_exito_escribe_archivo_y_lo_marca(contexto, tmp_path):
     with mock.patch.object(generador.llm, "generar_texto", return_value="Contenido real."):
-        assert generador.generar_documento_individual(contexto, "D-012") is True
+        assert generador.generar_documento_individual(contexto, "2.1.1") is True
     assert len(_archivos(tmp_path)) == 1
-    assert contexto["estado_sistema"]["documentos_generados"] == ["D-012"]
+    assert contexto["estado_sistema"]["documentos_generados"] == ["2.1.1"]
+
+
+def _calificar(contexto, criterio="C"):
+    from agente_sgsst.domain.clasificacion import get_applicable_items
+
+    numerales = get_applicable_items("Capítulo II")
+    contexto["estado_sistema"]["diagnostico"] = {"respuestas": {n: [criterio, ""] for n in numerales}}
+
+
+def test_informe_2_3_1_anexa_resultados_del_motor(contexto, tmp_path):
+    """S-12 / CE-5: el puntaje del documento es el calculado, no el que escriba la IA."""
+    from docx import Document
+
+    _calificar(contexto, "C")
+    with mock.patch.object(generador.llm, "generar_texto", return_value="Análisis cualitativo.") as ia:
+        assert generador.generar_documento_individual(contexto, "2.3.1") is True
+    prompt = ia.call_args[0][0]
+    assert "ACEPTABLE" in prompt
+    assert "no escribas cifras" in prompt.lower()
+
+    (archivo,) = _archivos(tmp_path)
+    assert archivo.name.startswith("FT-SST-001_")
+    texto = " | ".join(c.text for t in Document(str(archivo)).tables for f in t.rows for c in f.cells)
+    assert "100.00 %" in texto
+
+
+def test_informe_2_3_1_sin_calificaciones_no_se_genera(contexto, tmp_path):
+    with mock.patch.object(generador.llm, "generar_texto", return_value="x") as ia:
+        with pytest.raises(ValueError, match="Diagnóstico Inicial"):
+            generador.generar_documento_individual(contexto, "2.3.1")
+    ia.assert_not_called()
+    assert _archivos(tmp_path) == []
+
+
+def test_documento_inexistente_falla_con_mensaje(contexto):
+    with pytest.raises(ValueError, match="no existe en el catálogo"):
+        generador.generar_documento_individual(contexto, "D-012")
+
+
+def test_lote_sin_diagnostico_no_llama_a_la_ia(contexto, tmp_path):
+    with mock.patch.object(generador.llm, "generar_texto", return_value="x") as ia:
+        with pytest.raises(ValueError, match="Diagnóstico Inicial"):
+            generador.generar_documentos_por_capitulo(contexto)
+    ia.assert_not_called()
