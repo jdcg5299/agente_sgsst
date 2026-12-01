@@ -82,3 +82,10 @@ def test_capitulo_de_sin_datos_validos_falla_explicito(empresa):
     """CE-12: nunca 'Capítulo I' por defecto."""
     with pytest.raises(ValueError, match="Configure"):
         capitulo_de({"empresa": empresa, "estado_sistema": {"capitulo_aplicable": "Capítulo I"}})
+
+
+def test_carpetas_phva_cubren_el_catalogo():
+    from agente_sgsst.domain.catalogo import cargar_catalogo_entregables
+
+    carpetas = {e.carpeta for e in cargar_catalogo_entregables().values()}
+    assert carpetas <= set(rutas.CARPETAS_PHVA)

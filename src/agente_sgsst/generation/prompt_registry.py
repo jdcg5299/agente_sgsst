@@ -8,7 +8,7 @@ debe existir primero en `master_prompts.md`").
 
 Ahora: este módulo es la ÚNICA forma de obtener un prompt en producción. Carga
 `docs/master_prompts.md` una sola vez, resuelve el prompt específico del
-documento (por su ID del catálogo, ej. "D-001") o cae al prompt GENERICO si el
+documento (por su clave del catálogo: el numeral, ej. "1.1.1", o "INF-01") o cae al prompt GENERICO si el
 documento aún no tiene prompt propio. Los placeholders se reemplazan con los
 datos reales de la empresa (Principio III: el orquestador inyecta contexto, no
 la capa de generación).
@@ -64,13 +64,15 @@ PLACEHOLDERS = (
     "ESTANDAR",
     "PROPOSITO",
     "COLUMNAS",
+    "NIVEL",
+    "BRECHAS",
 )
 
 
 def _parsear_master_prompts(ruta: Path) -> dict[str, dict[str, str]]:
     """Parsea `master_prompts.md` en bloques `## [ID] Título`.
 
-    Devuelve: { "D-001": {"nombre": ..., "estandar": ..., "prompt": ...}, ...,
+    Devuelve: { "1.1.1": {"nombre": ..., "estandar": ..., "prompt": ...}, ...,
     "GENERICO": {"prompt": ...} }.
     """
     if not ruta.exists():
@@ -81,7 +83,7 @@ def _parsear_master_prompts(ruta: Path) -> dict[str, dict[str, str]]:
         )
 
     texto = ruta.read_text(encoding="utf-8")
-    bloques = re.split(r"^##\s+\[([A-Z0-9-]+)\]\s*(.*)$", texto, flags=re.MULTILINE)
+    bloques = re.split(r"^##\s+\[([A-Z0-9.-]+)\]\s*(.*)$", texto, flags=re.MULTILINE)
     # bloques: [pre, id1, titulo1, cuerpo1, id2, titulo2, cuerpo2, ...]
     registros: dict[str, dict[str, str]] = {}
     for i in range(1, len(bloques) - 2, 3):
@@ -162,6 +164,7 @@ def construir_prompt(
     estandar: str,
     tipo: str = "Word",
     estructura: str | None = None,
+    extra: dict[str, Any] | None = None,
 ) -> str:
     """Orquesta la resolución del prompt y su renderizado para un documento.
 
@@ -187,6 +190,7 @@ def construir_prompt(
         "ESTANDAR": estandar,
         "PROPOSITO": proposito,
         "COLUMNAS": columnas,
+        **(extra or {}),
     }
     prompt = registry.renderizar(plantilla, datos)
 

@@ -63,7 +63,7 @@ def menu_principal(contexto):
 
         elif opcion == "2":
             listar_documentos()
-            doc_id = input("\nIngrese el ID del documento a generar (ej: D-001): ").strip().upper()
+            doc_id = input("\nIngrese el ID del documento a generar (ej: 1.1.1 o INF-01): ").strip().upper()
             if doc_id:
                 try:
                     exito = generar_documento_individual(contexto, doc_id)
