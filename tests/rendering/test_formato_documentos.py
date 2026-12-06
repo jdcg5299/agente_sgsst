@@ -87,6 +87,12 @@ def test_numeracion_por_niveles_y_vinetas_anidadas():
     assert (detalle.tipo, detalle.nivel, detalle.marcador) == ("vineta", 1, "◦")
 
 
+def test_br_en_celda_es_salto_de_linea():
+    markdown = "| A | B |\n|---|---|\n| Jean<br>C.C. 1 | x<br/>y |"
+    tabla = next(b for b in leer_bloques(markdown) if b.tipo == "tabla")
+    assert tabla.matriz[1] == ["Jean\nC.C. 1", "x\ny"]
+
+
 def test_filas_incompletas_de_tabla_se_rellenan():
     tabla = next(b for b in leer_bloques(_MARKDOWN) if b.tipo == "tabla")
     assert all(len(f) == 3 for f in tabla.matriz)
