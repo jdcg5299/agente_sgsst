@@ -1,19 +1,24 @@
 """
 Generación de documentos Word (.docx) basada en la plantilla oficial FT-SST-002.
 Copia `docs/plantilla_ft_sst_002.docx` (que conserva el encabezado de sección fusionado,
-el pie de página de firmas, márgenes de 3 cm, tamaño Letter y fuente Times New Roman),
+el pie de página de firmas, márgenes de 3 cm y tamaño Letter),
 llena las marcas ``{{campo}}`` de cabecera y pie con los datos diligenciados (o las deja en
 blanco), inserta el logo de la empresa y renderiza el contenido Markdown en el cuerpo.
+Todo el documento va en Arial 12: la fuente de la plantilla se reemplaza al generar.
 """
 
 import os
 import re
 from datetime import datetime
 from docx import Document
-from docx.shared import Cm, Pt
+from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt
 
-from agente_sgsst.rendering.tablas import leer_bloque
+from agente_sgsst.rendering.texto_md import leer_bloques, todo_en_negrita, tramos_en_linea
 
 _PLANTILLA_PATH = os.path.join(
     os.path.dirname(__file__),
@@ -38,6 +43,16 @@ MARCAS_PLANTILLA = (
     "aprobo",
     "fecha_modificacion",
 )
+
+# Formato del cuerpo: Arial 12, espacio entre párrafos y sangría francesa en las listas.
+FUENTE = "Arial"
+TAMANO_LETRA = Pt(12)
+INTERLINEADO = 1.15
+ESPACIO_PARRAFO = 8  # puntos después de cada párrafo
+ESPACIO_ITEM = 4  # puntos después de cada ítem de lista
+ESPACIO_TITULO = 12  # puntos antes de cada título
+SANGRIA_LISTA = Cm(0.63)
+SANGRIA_MULTINIVEL = Cm(1.0)
 
 # Todo documento recién generado es la primera versión del formato.
 VERSION_INICIAL = "001"
@@ -123,8 +138,71 @@ def _llenar_encabezado_y_pie(section, doc_info, empresa, responsable_sst, fecha_
             print(f"Aviso: No se pudo insertar logo en encabezado: {e}")
 
 
+def _fijar_fuente(run, negrita=None, cursiva=None, tamano=TAMANO_LETRA) -> None:
+    """Arial (también para caracteres asiáticos y complejos) y tamaño fijo."""
+    run.font.name = FUENTE
+    if tamano is not None:
+        run.font.size = tamano
+    if negrita is not None:
+        run.bold = negrita
+    if cursiva is not None:
+        run.italic = cursiva
+    rpr = run._element.get_or_add_rPr()
+    rfonts = rpr.get_or_add_rFonts()
+    for atributo in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+        rfonts.set(qn(atributo), FUENTE)
+
+
+def _fuente_de_estilos(doc) -> None:
+    """Arial 12 como fuente base del documento y de todos sus estilos."""
+    for estilo in doc.styles:
+        if estilo.type not in (WD_STYLE_TYPE.PARAGRAPH, WD_STYLE_TYPE.CHARACTER, WD_STYLE_TYPE.TABLE):
+            continue
+        estilo.font.name = FUENTE
+        rpr = estilo.element.get_or_add_rPr()
+        rfonts = rpr.get_or_add_rFonts()
+        for atributo in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+            rfonts.set(qn(atributo), FUENTE)
+    doc.styles["Normal"].font.size = TAMANO_LETRA
+
+
+def _fuente_de_encabezado_y_pie(section) -> None:
+    """Arial en cabecera y pie; se conserva el tamaño de la plantilla para no desbordar las celdas."""
+    for parte in (section.header, section.footer):
+        parrafos = list(parte.paragraphs)
+        for tabla in parte.tables:
+            for fila in tabla.rows:
+                for celda in fila.cells:
+                    parrafos += celda.paragraphs
+        for parrafo in parrafos:
+            for run in parrafo.runs:
+                _fijar_fuente(run, tamano=None)
+
+
+def _escribir_tramos(parrafo, texto, negrita=False) -> None:
+    for tramo in tramos_en_linea(texto):
+        run = parrafo.add_run(tramo.texto)
+        _fijar_fuente(run, negrita=negrita or tramo.negrita, cursiva=tramo.cursiva)
+
+
+def _espaciado(parrafo, antes=0, despues=ESPACIO_PARRAFO) -> None:
+    formato = parrafo.paragraph_format
+    formato.space_before = Pt(antes)
+    formato.space_after = Pt(despues)
+    formato.line_spacing = INTERLINEADO
+
+
+def _sombrear(celda, color="D9E1F2") -> None:
+    tc_pr = celda._tc.get_or_add_tcPr()
+    sombra = OxmlElement("w:shd")
+    sombra.set(qn("w:val"), "clear")
+    sombra.set(qn("w:color"), "auto")
+    sombra.set(qn("w:fill"), color)
+    tc_pr.append(sombra)
+
+
 def _agregar_tabla_word(doc, matriz):
-    """Inserta una matriz como tabla Word con borde y Times New Roman."""
+    """Inserta una matriz como tabla Word con bordes en cada celda, en Arial 12."""
     if not matriz:
         return
     ncols = max(len(r) for r in matriz)
@@ -135,23 +213,64 @@ def _agregar_tabla_word(doc, matriz):
     except Exception:
         pass
     for i_r, fila in enumerate(matriz):
-        for j_c, val in enumerate(fila):
-            if j_c < len(t_doc.rows[i_r].cells):
-                cell = t_doc.rows[i_r].cells[j_c]
-                cell.text = val
-                for p in cell.paragraphs:
-                    for r in p.runs:
-                        r.font.name = "Times New Roman"
-                        r.font.size = Pt(11)
-                        if i_r == 0:
-                            r.bold = True
+        for j_c in range(ncols):
+            val = fila[j_c] if j_c < len(fila) else ""
+            cell = t_doc.rows[i_r].cells[j_c]
+            parrafo = cell.paragraphs[0]
+            _espaciado(parrafo, 2, 2)
+            parrafo.paragraph_format.line_spacing = 1.0
+            _escribir_tramos(parrafo, val, negrita=(i_r == 0))
+            if i_r == 0:
+                _sombrear(cell)
+
+
+def _agregar_lista(doc, bloque) -> None:
+    """Ítem con sangría francesa: el marcador a la izquierda y el texto alineado."""
+    ancho = SANGRIA_MULTINIVEL if bloque.tipo == "multinivel" else SANGRIA_LISTA
+    izquierda = SANGRIA_LISTA * bloque.nivel + ancho
+    if bloque.tipo == "multinivel":
+        izquierda = SANGRIA_LISTA * max(bloque.nivel - 1, 0) + ancho
+    p = doc.add_paragraph()
+    formato = p.paragraph_format
+    formato.left_indent = izquierda
+    formato.first_line_indent = -ancho
+    formato.tab_stops.add_tab_stop(izquierda)
+    formato.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    _espaciado(p, 0, ESPACIO_ITEM)
+    negrita = todo_en_negrita(bloque.texto)
+    _fijar_fuente(p.add_run(f"{bloque.marcador}\t"), negrita=negrita)
+    _escribir_tramos(p, bloque.texto)
+
+
+def _agregar_bloques(doc, markdown_text) -> None:
+    anterior = None
+    for bloque in leer_bloques(markdown_text):
+        if bloque.tipo == "tabla":
+            _agregar_tabla_word(doc, bloque.matriz)
+        elif bloque.tipo == "titulo":
+            p = doc.add_paragraph()
+            _espaciado(p, ESPACIO_TITULO, ESPACIO_ITEM)
+            p.paragraph_format.keep_with_next = True
+            if bloque.nivel == 1:
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            _escribir_tramos(p, bloque.texto, negrita=True)
+        elif bloque.tipo in ("vineta", "numerado", "multinivel"):
+            _agregar_lista(doc, bloque)
+            if anterior in ("tabla", "parrafo"):
+                doc.paragraphs[-1].paragraph_format.space_before = Pt(ESPACIO_ITEM)
+        else:
+            p = doc.add_paragraph()
+            _espaciado(p, ESPACIO_ITEM if anterior in ("tabla", "lista") else 0, ESPACIO_PARRAFO)
+            p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            _escribir_tramos(p, bloque.texto)
+        anterior = "lista" if bloque.tipo in ("vineta", "numerado", "multinivel") else bloque.tipo
 
 
 def generar_docx_desde_markdown(markdown_text, docx_path, doc_info, contexto):
     """
     Genera un archivo Word (.docx) a partir del texto Markdown generado por la IA,
     usando `docs/plantilla_ft_sst_002.docx` como base. No requiere escribir un .md
-    intermedio en disco.
+    intermedio en disco. Todo el documento va en Arial 12, con espacio entre párrafos.
     """
     plantilla_real = ruta_plantilla()
     if not os.path.exists(plantilla_real):
@@ -164,59 +283,15 @@ def generar_docx_desde_markdown(markdown_text, docx_path, doc_info, contexto):
         responsable_sst = contexto.get("responsable_sst", {})
         fecha_str = datetime.now().strftime("%d/%m/%Y")
 
+        _fuente_de_estilos(doc)
         # Rellenar encabezados y pies en todas las secciones
         for section in doc.sections:
             _llenar_encabezado_y_pie(section, doc_info, empresa, responsable_sst, fecha_str)
+            _fuente_de_encabezado_y_pie(section)
 
-        lines = markdown_text.splitlines()
-
-        # Parsear e insertar en el cuerpo del documento
-        n = 0
-        while n < len(lines):
-            linea = lines[n].strip()
-
-            if not linea:
-                n += 1
-                continue
-
-            # La cabecera FT-SST-002 viene de la plantilla; el texto no trae una copia en
-            # Markdown, así que no se descarta ninguna línea por su contenido.
-            matriz, siguiente = leer_bloque(lines, n)
-            if matriz is not None:
-                _agregar_tabla_word(doc, matriz)
-                n = siguiente
-                continue
-
-            if linea.startswith("# "):
-                h = doc.add_paragraph()
-                run = h.add_run(linea[2:].strip())
-                run.bold = True
-                run.font.size = Pt(16)
-                run.font.name = "Times New Roman"
-            elif linea.startswith("## "):
-                h = doc.add_paragraph()
-                run = h.add_run(linea[3:].strip())
-                run.bold = True
-                run.font.size = Pt(13)
-                run.font.name = "Times New Roman"
-            elif linea.startswith("### "):
-                h = doc.add_paragraph()
-                run = h.add_run(linea[4:].strip())
-                run.bold = True
-                run.font.size = Pt(12)
-                run.font.name = "Times New Roman"
-            elif linea.startswith("- ") or linea.startswith("* "):
-                p = doc.add_paragraph()
-                run = p.add_run(f"• {linea[2:].strip()}")
-                run.font.name = "Times New Roman"
-                run.font.size = Pt(12)
-            else:
-                p = doc.add_paragraph(linea)
-                for r in p.runs:
-                    r.font.name = "Times New Roman"
-                    r.font.size = Pt(12)
-
-            n += 1
+        # La cabecera FT-SST-002 viene de la plantilla; el texto no trae una copia en
+        # Markdown, así que no se descarta ninguna línea por su contenido.
+        _agregar_bloques(doc, markdown_text)
 
         doc.save(docx_path)
         print(f"Word generado con éxito (Plantilla FT-SST-002): {docx_path}")

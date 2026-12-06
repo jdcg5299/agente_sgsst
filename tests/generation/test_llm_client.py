@@ -66,6 +66,22 @@ def test_429_persistente_lanza_error_sin_texto_simulado():
     assert "Rate limit" not in str(error.value)
 
 
+def test_429_reintenta_seis_veces_y_no_espera_tras_el_ultimo():
+    llm = _cliente_groq()
+    with (
+        mock.patch(
+            "agente_sgsst.generation.llm_client.requests.post",
+            side_effect=lambda *a, **k: _respuesta_429(),
+        ) as post,
+        mock.patch("agente_sgsst.generation.llm_client.time.sleep") as espera,
+        pytest.raises(LLMCallError),
+    ):
+        llm.generar_texto("pregunta")
+
+    assert post.call_count == 6
+    assert espera.call_count == 5
+
+
 def test_error_http_lanza_error_sin_exponer_el_json_crudo():
     llm = _cliente_groq()
     r = mock.MagicMock()

@@ -8,7 +8,7 @@ Este archivo contiene los prompts especializados para cada tipo de documento del
 - **Prompt:**
 > Actúa como Consultor Senior en SG-SST. Redacta el documento formal de "Acta de Asignación del Responsable del Sistema de Gestión de Seguridad y Salud en el Trabajo (SG-SST)" para la empresa [RAZON_SOCIAL] con NIT [NIT].
 > La empresa está clasificada en el [CAPITULO] de la Resolución 0312 de 2019, con nivel de riesgo ARL [RIESGO] y [TRABAJADORES] trabajadores.
-> Designa al responsable con base en la normatividad vigente, estableciendo sus funciones principales (planear, organizar, dirigir, desarrollar y aplicar el SG-SST, rendir cuentas a la alta dirección, promover la participación).
+> Designa como Responsable del SG-SST a [RESPONSABLE_SST], identificado(a) con C.C. [CC_RESPONSABLE], con base en la normatividad vigente, estableciendo sus funciones principales (planear, organizar, dirigir, desarrollar y aplicar el SG-SST, rendir cuentas a la alta dirección, promover la participación).
 > Incluye espacios formales para firmas del Representante Legal ([REPRESENTANTE_LEGAL]) y del Responsable del SG-SST.
 > Mantén un tono legal, formal y estructurado en Markdown.
 
@@ -85,5 +85,24 @@ Este archivo contiene los prompts especializados para cada tipo de documento del
 - **Prompt:**
 > El entregable es un archivo Excel (.xlsx) denominado ""[NOMBRE_DOCUMENTO]"" (estándar [ESTANDAR]). Propósito del libro: [PROPOSITO].
 > Estructura el contenido como registros tabulares compatibles con las siguientes columnas: [COLUMNAS].
-> Incluye una sección de objetivo, alcance y responsables, y al menos una tabla en Markdown con encabezado y filas de ejemplo realistas para la empresa [RAZON_SOCIAL] (NIT [NIT], riesgo ARL [RIESGO], [TRABAJADORES] trabajadores).
+> Incluye una sección de objetivo, alcance y responsables, y al menos una tabla en Markdown con exactamente esas columnas y filas con actividades, rubros o registros concretos y aplicables a la empresa [RAZON_SOCIAL] (NIT [NIT], riesgo ARL [RIESGO], [TRABAJADORES] trabajadores).
+> En las columnas de responsables, participantes o firmas escribe cargos (por ejemplo, "Responsable del SG-SST", "Representante legal", "COPASST"), nunca nombres de personas que no figuren en los datos verificados.
 > No incluyas texto introductorio fuera de las secciones; prioriza datos completos, consistentes y verificables para el ciclo PHVA.
+
+---
+
+## [DATOS] Datos verificados y reglas contra la invención (se anexa a todo prompt)
+- **Prompt:**
+> DATOS VERIFICADOS DE LA EMPRESA (úsalos tal cual; son los únicos datos de personas y lugares que puedes escribir):
+> - Razón social: [RAZON_SOCIAL] — NIT: [NIT]
+> - Dirección: [DIRECCION]
+> - Representante legal: [REPRESENTANTE_LEGAL]
+> - Responsable del SG-SST: [RESPONSABLE_SST] — C.C. [CC_RESPONSABLE]
+> - Actividad económica: [ACTIVIDAD_ECONOMICA] — Clase de riesgo ARL: [RIESGO] — Trabajadores: [TRABAJADORES]
+> - Fecha de elaboración: [FECHA]
+> REGLAS OBLIGATORIAS:
+> 1. No inventes nombres de personas, números de documento, teléfonos, correos, direcciones, ciudades, sitios web ni cifras de la empresa que no estén en los datos verificados.
+> 2. Cuando se necesite una persona que no está en los datos (miembros del COPASST, brigadistas, testigos, trabajadores), escribe solo su cargo o rol y deja una línea para diligenciar: "Nombre: ____________________".
+> 3. Si un dato verificado aparece como "no registrado", deja una línea para diligenciar ("____________________"); nunca uses marcadores entre corchetes como [Nombre] o [Ciudad].
+> 4. Cita solo normas colombianas que existan y que conozcas con certeza (Decreto 1072 de 2015, Resolución 0312 de 2019, Ley 1562 de 2012, etc.).
+

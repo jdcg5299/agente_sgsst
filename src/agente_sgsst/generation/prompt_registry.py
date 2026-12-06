@@ -20,6 +20,7 @@ fallar ruidosamente es preferible a inventar un prompt (Principio XI).
 from __future__ import annotations
 
 import re
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -65,6 +66,24 @@ PLACEHOLDERS = (
     "COLUMNAS",
     "NIVEL",
     "BRECHAS",
+    "DIRECCION",
+    "RESPONSABLE_SST",
+    "CC_RESPONSABLE",
+    "FECHA",
+)
+
+# Dato que falta en el bloque [DATOS]: la IA deja una línea para diligenciar en vez de inventarlo.
+SIN_DATO = "no registrado"
+_DATOS_VERIFICADOS = (
+    "RAZON_SOCIAL",
+    "NIT",
+    "RIESGO",
+    "TRABAJADORES",
+    "REPRESENTANTE_LEGAL",
+    "ACTIVIDAD_ECONOMICA",
+    "DIRECCION",
+    "RESPONSABLE_SST",
+    "CC_RESPONSABLE",
 )
 
 
@@ -164,14 +183,18 @@ def construir_prompt(
     tipo: str = "Word",
     estructura: str | None = None,
     extra: dict[str, Any] | None = None,
+    responsable: dict | None = None,
 ) -> str:
     """Orquesta la resolución del prompt y su renderizado para un documento.
 
     `empresa` debe contener: razon_social, nit, representante_legal,
-    actividad_economica, clase_riesgo_arl, total_trabajadores.
+    actividad_economica, clase_riesgo_arl, total_trabajadores (y, si existe, direccion).
+    `responsable` es el responsable del SG-SST (`nombre`, `cc`).
 
     Para entregables Excel se anexa la directriz del bloque [EXCEL] de
     `master_prompts.md`, con el propósito y las columnas de la estructura.
+    A todo prompt se anexa el bloque [DATOS]: los datos verificados de la empresa
+    y las reglas para que la IA no invente personas, documentos ni lugares.
     """
     registry = get_registry()
     plantilla = registry.obtener_prompt_plantilla(doc_id)
@@ -189,14 +212,30 @@ def construir_prompt(
         "ESTANDAR": estandar,
         "PROPOSITO": proposito,
         "COLUMNAS": columnas,
+        "DIRECCION": empresa.get("direccion", ""),
+        "RESPONSABLE_SST": (responsable or {}).get("nombre", ""),
+        "CC_RESPONSABLE": (responsable or {}).get("cc", ""),
+        "FECHA": date.today().strftime("%d/%m/%Y"),
         **(extra or {}),
     }
+    datos = _con_vacios_marcados(datos)
     prompt = registry.renderizar(plantilla, datos)
 
     if str(tipo).strip().lower() == "excel":
         directriz = registry.renderizar(registry.obtener_bloque("EXCEL"), datos)
         prompt = f"{prompt}\n\n{directriz}"
+    bloque_datos = registry.obtener_bloque("DATOS")
+    if bloque_datos:
+        prompt = f"{prompt}\n\n{registry.renderizar(bloque_datos, datos)}"
     return prompt
+
+
+def _con_vacios_marcados(datos: dict[str, Any]) -> dict[str, Any]:
+    """Cada dato verificado que falte se muestra como "no registrado" (nunca vacío)."""
+    return {
+        clave: SIN_DATO if clave in _DATOS_VERIFICADOS and not str(valor or "").strip() else valor
+        for clave, valor in datos.items()
+    }
 
 
 _PROPOSITOS = {

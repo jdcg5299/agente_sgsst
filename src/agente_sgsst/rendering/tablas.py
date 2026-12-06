@@ -8,6 +8,12 @@ _SEPARADOR = re.compile(r"^:?-+:?$")
 _FILA_HTML = re.compile(r"<tr\b", re.IGNORECASE)
 _CELDA_HTML = re.compile(r"<t[dh][^>]*>(.*?)</t[dh]>", re.IGNORECASE | re.DOTALL)
 _ETIQUETA = re.compile(r"<[^>]+>")
+# `<br>` dentro de una celda es un salto de línea, no texto.
+_SALTO = re.compile(r"<br\s*/?>", re.IGNORECASE)
+
+
+def _celda(texto: str) -> str:
+    return _SALTO.sub("\n", texto).strip()
 
 
 def es_fila_md(linea: str) -> bool:
@@ -29,7 +35,7 @@ def parsear_tabla_md(filas: list[str]) -> list[list[str]]:
             texto = texto[1:]
         if texto.endswith("|"):
             texto = texto[:-1]
-        celdas = [c.strip() for c in texto.split("|")]
+        celdas = [_celda(c) for c in texto.split("|")]
         if any(celdas) and all(_SEPARADOR.match(c) for c in celdas if c):
             continue
         if any(celdas):
@@ -43,7 +49,7 @@ def parsear_tabla_html(filas: list[str]) -> list[list[str]]:
     for fila in filas:
         if not _FILA_HTML.search(fila):
             continue
-        celdas = [_ETIQUETA.sub("", c).strip() for c in _CELDA_HTML.findall(fila)]
+        celdas = [_ETIQUETA.sub("", _celda(c)).strip() for c in _CELDA_HTML.findall(fila)]
         if celdas:
             tabla.append(celdas)
     return tabla

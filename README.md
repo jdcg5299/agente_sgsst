@@ -242,11 +242,11 @@ uv run pytest        # o: make test
 uv run ruff check .  # o: make lint
 ```
 
-La suite (300 tests al 2026-12-01) cubre:
+La suite (324 tests al 2026-12-06) cubre:
 
 - **`tests/domain/`** (139) → clasificación, motor de ponderación, fidelidad del diagnóstico y del catálogo contra el `.xls` oficial.
-- **`tests/generation/`** (25) → registro de prompts por numeral, ubicación de `master_prompts.md` y cliente LLM (errores explícitos, reintentos 429, Gemini por HTTP).
-- **`tests/rendering/`** (79) → diagnóstico .xlsx, Word con plantilla sin datos de terceros, Excel de entregables, tablas y bordes, tabla de resultados.
+- **`tests/generation/`** (32) → registro de prompts por numeral, datos verificados y reglas contra nombres inventados, ubicación de `master_prompts.md` y cliente LLM (errores explícitos, reintentos 429, Gemini por HTTP).
+- **`tests/rendering/`** (96) → diagnóstico .xlsx, Word con plantilla sin datos de terceros, Excel de entregables, tablas y bordes, tabla de resultados, formato (Arial 12, Markdown interpretado, listas y numeración).
 - **`tests/generador/`** (27) → catálogo expuesto, filtrado por capítulo, contenido completo, marca de demostración, fallos sin documentos de relleno.
 - **`tests/empresa/`** (13) → contexto, riesgo ARL canónico, capítulo sin valor por defecto, rutas.
 - **`tests/cli/`** (12) → RUT, CLI único y actualización de datos; **`tests/interfaz/`** (5) → pruebas de humo de la web.
