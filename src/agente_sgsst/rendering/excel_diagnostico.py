@@ -24,6 +24,7 @@ aplica" automático de la norma (Art. 27, parágrafo 2) no se resalta.
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from agente_sgsst.rendering.excel_comun import MARCO as _MARCO
+from agente_sgsst.rendering.excel_comun import aplicar_fuente_libro
 from agente_sgsst.rendering.excel_comun import fecha_de_hoy as _fecha_de_hoy
 from agente_sgsst.rendering.excel_comun import texto_seguro as _texto_seguro
 
@@ -388,4 +389,5 @@ def generar_excel_diagnostico(capitulo, resultado, empresa, ruta) -> None:
         ws.cell(row=fila, column=1).alignment = _CENTRO
         _estilo_borde(ws, fila)
 
+    aplicar_fuente_libro(wb)
     wb.save(ruta)
