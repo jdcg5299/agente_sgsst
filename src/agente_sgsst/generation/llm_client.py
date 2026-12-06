@@ -13,8 +13,10 @@ class LLMCallError(Exception):
 
 
 _RETRY_AGAIN_RE = re.compile(r"([\d.]+)\s*seconds?", re.IGNORECASE)
-_MAX_RETRY_WAIT_S = 30.0
-_GROQ_RETRIES = 3
+# La cuota gratuita de Groq se agota con documentos largos seguidos (set completo): se
+# respeta la espera que indica Groq y se reintenta varias veces antes de detener el lote.
+_MAX_RETRY_WAIT_S = 60.0
+_GROQ_RETRIES = 6
 
 
 def _tiempo_reintento_groq(response) -> float:
@@ -122,6 +124,8 @@ class LLMClient:
                     detalle = "respuesta sin contenido"
                 elif response.status_code == 429:
                     detalle = "límite de tasa (429)"
+                    if intento == _GROQ_RETRIES - 1:
+                        break  # último intento: no tiene sentido esperar para luego fallar
                     espera = _tiempo_reintento_groq(response)
                     print(
                         f"[Agente IA] Groq alcanzó el límite de tasa; reintento en {espera:.0f}s "
