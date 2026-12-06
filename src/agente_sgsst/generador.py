@@ -100,6 +100,7 @@ def generar_documento_individual(contexto, doc_id):
         tipo=doc_info["tipo"],
         estructura=doc_info["estructura"],
         extra=extra,
+        responsable=contexto.get("responsable_sst"),
     )
 
     print(f"Generando contenido con IA para: {doc_info['nombre']}...")
